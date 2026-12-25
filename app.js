@@ -105,7 +105,7 @@ function drawKin(){if(!P[A])A=P[ME]?ME:Object.keys(P)[0]||'';if(!P[B]||B===A)B=P
   $('chain').innerHTML=w.length>2?w.map((i,n)=>`<li>${face(P[i])}<div><b>${esc(full(P[i]))}</b>${n?`<small>${esc(of(P[w[n-1]],P[i].g,step(w[n-1],i)))}</small>`:''}</div></li>`).join(''):''}
 $('pair').onclick=e=>{const k=e.target.closest('button')?.dataset.k;if(k==='2'){[A,B]=[B,A];drawKin()}else if(k)choose('कोण निवडायचे?',i=>{k==='0'?A=i:B=i;if(A===B)k==='0'?B='':A='';drawKin()})};
 const row=p=>`<li><button type="button" class="r" data-i="${esc(p.id)}">${face(p)}<span class="x"><b>${esc(full(p))}</b><small>${esc([p.alt,p.now||p.vil].filter(Boolean).join(', '))}</small></span><em>${esc(rel(ME,p.id))}</em></button></li>`;
-const find=q=>{q=q.trim().toLowerCase();return Object.values(P).filter(p=>!q||q.split(/\s+/).every(w=>[p.n,p.sn,p.alt,p.mh,p.vil,p.now,P[p.f]?.n].join(' ').toLowerCase().includes(w))).sort((a,b)=>a.n.localeCompare(b.n,'mr'))};
+const find=q=>{q=q.trim().toLowerCase();return Object.values(P).filter(p=>!q||q.split(/\s+/).every(w=>[p.n,p.sn,p.alt,p.mh,p.vil,p.now,P[p.f]?.n].some(t=>hits(t,w)))).map(p=>[p,q&&hits(p.n,q.split(/\s+/)[0])?0:1]).sort((a,b)=>a[1]-b[1]||a[0].n.localeCompare(b[0].n,'mr')).map(x=>x[0])};
 function drawList(){const r=find($('q').value),v=new Set(Object.values(P).flatMap(p=>[p.vil,p.now]).filter(Boolean).map(x=>x.split(',')[0].trim())),dp=(i,s=0)=>s>40?s:Math.max(s,...kids(i).map(k=>dp(k.id,s+1)));
   $('stats').innerHTML=[[Object.keys(P).length,'माणसे'],[Math.max(0,...roots().map(x=>dp(x.id)))+1,'पिढ्या'],[v.size,'गावे']].map(x=>`<div><b>${x[0]}</b>${x[1]}</div>`).join('');
   $('cnt').textContent=r.length?($('q').value.trim()?r.length+' सापडले':''):'या नावाचे कोणी सापडले नाही. झाडावर जवळच्या नातेवाईकावर टॅप करून नाव जोडा.';$('list').innerHTML=r.map(row).join('')}
@@ -128,7 +128,7 @@ $('ren').onclick=()=>{sheet(`<h2>परिवाराचे नाव</h2><form
 
 /* ---------- खिडक्या ---------- */
 const dlg=$('dlg'),bd=$('body');
-const sheet=(h,c)=>{cur=c;bd.innerHTML=h;if(!dlg.open)dlg.showModal();dlg.scrollTop=0};
+const sheet=(h,c)=>{keepEn.clear();cur=c;bd.innerHTML=h;if(!dlg.open)dlg.showModal();dlg.scrollTop=0};
 $('x').onclick=()=>dlg.close();dlg.addEventListener('close',()=>{if(dlg.open)return;cur=null;if(FAM&&loaded){if(dirty){dirty=false;draw()}else if(view==='tree')drawTree()}});
 dlg.addEventListener('click',e=>{if(e.target===dlg&&(cur?.k==='p'||cur?.k==='s'))dlg.close()});
 const chips=(t,l)=>l.length?`<h3>${t}</h3><div class="ch">${l.map(p=>`<button type="button" data-i="${esc(p.id)}">${esc(full(p))}</button>`).join('')}</div>`:'';
@@ -139,7 +139,7 @@ function person(i){const p=P[i];if(!p)return dlg.close();SEL=i;const f=(k,v)=>v?
   ${chips('आई-वडील',[P[p.f],P[p.m]].filter(Boolean))}${chips(p.g==='m'?'पत्नी':'पती',[P[p.s]].filter(Boolean))}${chips('मुले',kids(i))}${chips('भावंडे',sibs(p))}
   <div class="act"><button type="button" data-a="see">झाडावर दाखवा</button>${i===ME?'':`<button type="button" data-a="me">${p.g==='f'?'ही':'हा'} मी आहे</button>`}</div>`,{k:'p',i})}
 function setMe(i){ME=i;A='';if(FAM.kind!=='demo')ls('me:'+FAM.c,i||null);draw();if(i)goTo(i)}
-function choose(t,cb,extra=''){sheet(`<h2>${t}</h2><input id="wq" type="search" placeholder="नाव शोधा" aria-label="नाव शोधा"><ul id="wl" class="rows"></ul>${extra}`,{k:'w',cb});const d=()=>$('wl').innerHTML=find($('wq').value).map(row).join('');$('wq').oninput=d;d()}
+function choose(t,cb,extra=''){sheet(`<h2>${t}</h2><input id="wq" type="search" placeholder="नाव शोधा, जसे राहुल किंवा Rahul" aria-label="नाव शोधा" autocomplete="off"><ul id="wl" class="rows"></ul>${extra}`,{k:'w',cb});const d=()=>$('wl').innerHTML=find($('wq').value).map(row).join('');$('wq').oninput=d;d()}
 const who=()=>choose('तुम्ही कोण आहात?',setMe,'<button type="button" class="plain" data-a="skip">माझे नाव झाडावर नाही</button>');
 $('me').onclick=who;
 const RT={son:'मुलगा',dau:'मुलगी',sp:'',bro:'भाऊ',sis:'बहीण',dad:'वडील',mom:'आई'};
@@ -204,6 +204,31 @@ $('share').onclick=()=>{
   sheet(FAM.kind==='cloud'?`<h2>परिवाराला पाठवा</h2><p>ही लिंक असलेला प्रत्येकजण झाड पाहू आणि बदलू शकतो.</p><input id="lk" readonly value="${esc(location.href)}" aria-label="लिंक"><div class="act"><button type="button" class="go" data-a="cp">लिंक कॉपी करा</button><a class="wa" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(shareText()+' '+location.href)}">WhatsApp</a></div>${navigator.share?'<button type="button" data-a="ns" class="plain">दुसरीकडे पाठवा</button>':''}`
   :SHEET_URL?`<h2>परिवाराला पाठवा</h2><p>ही वंशावळ सध्या फक्त या फोनमध्ये आहे. लिंक बनवली की सगळे मिळून बदल करू शकतील.</p><button type="button" class="go" data-a="upc">शेअर करण्याची लिंक बनवा</button>`
   :`<h2>ही वंशावळ या फोनमध्ये आहे</h2><p>लिंकने शेअर करण्याची सोय अजून सुरू झालेली नाही. तोपर्यंत प्रतीची फाइल पाठवा. समोरची व्यक्ती मुख्य पानावर ती उघडू शकते.</p><button type="button" class="go" data-a="bk">प्रत डाउनलोड करा</button>`,{k:'s'})};
+
+/* ---------- English मध्ये लिहा, मराठीत मिळवा ---------- */
+const MR='#fn,#fsn,#falt,#fmh,#fvil,#fnow,#fnote,#nn,#ns,#rn';
+const bar=document.createElement('div');bar.id='mr';let sug=null,marathi=ls('typing')!=='en';
+const known=()=>[...new Set(Object.values(P).flatMap(p=>[p.n,p.sn,p.alt,p.mh,p.vil,p.now]).filter(Boolean).flatMap(x=>x.split(/[\s,().]+/)).filter(isDev))];
+const setVal=(el,a,b,t)=>{const v=el.value,c=Math.max(el.selectionStart??v.length,b)+t.length-(b-a);el.value=v.slice(0,a)+t+v.slice(b);if(document.activeElement===el)el.setSelectionRange(c,c)};
+function drawBar(el){const host=el.closest('.two')||el.closest('label')||el;if(bar.previousSibling!==host)host.after(bar);
+  bar.innerHTML=(sug?.o||[]).map((o,i)=>`<button type="button" data-s="${i}" ${o===sug.now?'class="on"':''}>${esc(o)}</button>`).join('')+`<button type="button" class="md" data-m="1">${marathi?'English मध्येच लिहा':'मराठीत लिहा'}</button>`}
+/* शेवटचा शब्द; done = जागा सोडली किंवा पुढे गेले, म्हणजे बदलून टाका */
+function typed(el,done){if(!marathi){sug=null;return}
+  const end=el.selectionStart??el.value.length,m=el.value.slice(0,end).match(/([A-Za-z]+)([\s,.]*)$/);
+  if(!m){if(!sug||sug.el!==el||el.value.slice(sug.a,sug.b)!==sug.now)sug=null;return}
+  const a=m.index,b=a+m[1].length;if(sug?.el===el&&sug.a===a&&sug.keep===m[1])return;
+  const o=[...guess(m[1],known()),m[1]];sug={el,a,b,o,now:m[1]};
+  if(m[2]||done){setVal(el,a,b,o[0]);sug.b=a+o[0].length;sug.now=o[0]}}
+function finish(el){if(!marathi)return;el.value=el.value.replace(/[A-Za-z]+/g,(w,i)=>sug?.el===el&&sug.keep===w?w:keepEn.has(w)?w:guess(w,known())[0])}
+const keepEn=new Set;
+document.addEventListener('input',e=>{const el=e.target;if(!el.matches?.(MR)||e.isComposing&&!/[\s,.]$/.test(el.value))return el.matches?.(MR)&&(typed(el),drawBar(el));typed(el);drawBar(el)});
+document.addEventListener('focusin',e=>{if(e.target.matches?.(MR)){sug=null;(e.target.defaultValue.match(/[A-Za-z]+/g)||[]).forEach(w=>keepEn.add(w));drawBar(e.target)}});
+document.addEventListener('focusout',e=>{if(e.target.matches?.(MR))finish(e.target)});
+document.addEventListener('submit',e=>e.target.querySelectorAll(MR).forEach(el=>{(el.defaultValue.match(/[A-Za-z]+/g)||[]).forEach(w=>keepEn.add(w));finish(el)}),true);
+bar.addEventListener('pointerdown',e=>e.preventDefault());
+bar.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;e.preventDefault();e.stopPropagation();const el=sug?.el||(bar.previousSibling?.querySelector?.(MR));
+  if(b.dataset.m){marathi=!marathi;ls('typing',marathi?null:'en');sug=null;if(el){el.focus();drawBar(el)}return}
+  const o=sug.o[b.dataset.s],en=/^[A-Za-z]/.test(o);setVal(el,sug.a,sug.b,o);sug.b=sug.a+o.length;sug.now=o;sug.keep=en?o:null;if(en)keepEn.add(o);el.focus();drawBar(el)});
 
 /* ---------- उघडणे ---------- */
 function show(v){view=v;for(const k of ['tree','kin','list','log'])$('v-'+k).hidden=k!==v;document.querySelectorAll('nav button').forEach(b=>b.dataset.v===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'))}

@@ -25,6 +25,7 @@ Settings → Pages → Source: **Deploy from a branch** → Branch: **main**, fo
 | --- | --- |
 | `index.html`, `style.css` | पान आणि रूप |
 | `kin.js` | मराठी नात्यांचे गणित आणि चेहरे |
+| `translit.js` | English अक्षरांतून मराठी, आणि दोन्ही लिपींत शोध |
 | `app.js` | झाड, फॉर्म, जतन, शेअर |
 | `config.js` | Google Sheet चा पत्ता |
 | `google-sheet/Code.gs` | Google Sheet मध्ये माहिती जतन करणारा कोड |
