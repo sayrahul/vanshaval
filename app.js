@@ -263,7 +263,7 @@ bd.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||
     b.disabled=true;const ch=[{id:p.id,up:{del:true,s:''}}];if(p.s)ch.push({id:p.s,up:{s:''}});if(await save(ch,p.n+' यांचे नाव काढले')){if(ME===p.id){ME='';ls('me:'+FAM.c,null)}dirty=false;dlg.close();draw()}else b.disabled=false}
 });
 const shareText=()=>META.name+' यांची वंशावळ. तुमचे नाव शोधा आणि घरातील नावे जोडा:';
-const home_=()=>location.href.split('#')[0],waBtn=(t,u)=>`<a class="wa" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(t+' '+u)}">WhatsApp</a>`;
+const home_=()=>location.origin+location.pathname,waBtn=(t,u)=>`<a class="wa" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(t+' '+u)}">WhatsApp</a>`;
 const linkBox=(id,h,n,u,t)=>`<section class="lk"><h3>${h}</h3><p class="note">${n}</p><input id="${id}" readonly value="${esc(u)}" aria-label="${h}"><div class="act"><button type="button" class="go" data-a="cp" data-f="${id}">लिंक कॉपी करा</button>${waBtn(t,u)}</div></section>`;
 const viewUrl=()=>home_()+'#'+META.slug+(META.open?'':'-'+META.vk);
 function share(){
@@ -361,10 +361,12 @@ function start(){sheet(`<h2>नवीन वंशावळ</h2><form id="nf"><l
   $('nf').onsubmit=async e=>{e.preventDefault();const n=$('nn').value.trim(),s=$('ns').value.trim();if(!n||!s)return;$('nk').disabled=true;$('nk').textContent='सुरू होत आहे…';const id=nid('p');try{await createFam(s+' परिवार',{[id]:{n,sn:s,g:$('ng').value,f:'',m:'',s:'',at:Date.now()}},id)}catch(x){$('nk').disabled=false;$('nk').textContent='सुरू करा';$('ne').textContent=x==='full'?'या फोनमध्ये जतन करता आले नाही.':'इंटरनेट तपासून पुन्हा करा.'}}}
 $('new').onclick=$('new2').onclick=start;
 $('imp').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const d=JSON.parse(await f.text()),p={};for(const i in d.people)if(/^\w{1,40}$/.test(i)&&d.people[i]?.n)p[i]={...d.people[i],n:String(d.people[i].n).slice(0,80),g:d.people[i].g==='m'?'m':'f'};if(!Object.keys(p).length)throw 0;const ph={};for(const i in d.photos||{})if(/^\w{1,40}$/.test(i)&&JPG.test(d.photos[i]))ph[i]=d.photos[i];await createFam(String(d.name||'माझा परिवार').slice(0,60),p,'',ph)}catch(x){toast('ही फाइल उघडता आली नाही.')}};
-function home(){hero();const l=famList();$('mine').hidden=!l.length;$('fams').innerHTML=l.map((f,n)=>`<div><button type="button" data-o="${esc(f.c)}">${esc(f.name||'वंशावळ')}<small>${f.c.startsWith('l-')?'फक्त या फोनमध्ये':'लिंकने शेअर केलेली'}</small></button><button type="button" data-d="${n}">काढा</button></div>`).join('')}
-$('fams').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.o){location.hash=b.dataset.o;return}
+function home(){hero();const l=famList();$('mine').hidden=!l.length;$('fams').innerHTML=l.map((f,n)=>`<div><button type="button" data-o="${esc(f.c)}">${esc(f.name||'वंशावळ')}<small>${f.c.startsWith('l-')?'फक्त या फोनमध्ये':'लिंकने शेअर केलेली'}</small></button><button type="button" data-d="${n}">यादीतून काढा</button></div>`).join('');
+  if(gone){$('mine').hidden=false;$('fams').insertAdjacentHTML('beforeend',`<p class="gone"><span>“${esc(gone.f.name||'वंशावळ')}” या फोनच्या यादीतून काढली. ${gone.d?'':'माहिती सुरक्षित आहे.'}</span><button type="button" data-back="1">परत आणा</button></p>`)}}
+let gone=null;
+$('fams').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.back){const l=famList();l.splice(gone.n,0,gone.f);if(gone.d)ls('fam:'+gone.f.c,gone.d);ls('fams',JSON.stringify(l));gone=null;return home()}if(b.dataset.o){gone=null;location.hash=b.dataset.o;return}
   if(!b.dataset.c){b.dataset.c=1;b.textContent='नक्की?';const f=famList()[b.dataset.d];if(f.c.startsWith('l-'))toast('ही वंशावळ फक्त या फोनमध्ये आहे. काढली तर परत मिळणार नाही.');return}
-  const l=famList(),[f]=l.splice(b.dataset.d,1);if(f.c.startsWith('l-'))ls('fam:'+f.c,null);ls('fams',JSON.stringify(l));home()};
+  const l=famList(),n=+b.dataset.d,[f]=l.splice(n,1),loc=f.c.startsWith('l-');gone={f,n,d:loc?ls('fam:'+f.c):''};if(loc)ls('fam:'+f.c,null);ls('fams',JSON.stringify(l));home()};
 /* काल्पनिक नमुना */
 function demo(){const p={},a=(i,n,g,f='',m='',s='',x={})=>p[i]={n,sn:'साने',g,f,m,s,at:+i.slice(1),...x},v={vil:'आंबेवाडी'};
   a('d1','गणपत','m','','','d2',{late:true,...v});a('d2','यशोदा','f','','','d1',{mh:'लेले'});a('d3','मोहन','m','d1','d2','d4',{o:1,...v});a('d4','सुमन','f','','','d3',{mh:'काळे'});a('d5','अरुण','m','d1','d2','d6',{o:2,now:'पुणे'});a('d6','नीता','f','d15','d16','d5',{mh:'जोशी'});a('d7','लता','f','d1','d2','d8',{o:3,sn:'पाटील',mh:'साने',now:'नाशिक'});a('d8','दिलीप','m','','','d7',{sn:'पाटील'});
