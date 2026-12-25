@@ -5,43 +5,47 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>वंशावळ</title>
 <meta name="description" content="तुमच्या परिवाराची वंशावळ बनवा. सगळे मिळून नावे जोडा, बदला आणि कोण कोणाचे काय लागते ते पहा.">
-<meta property="og:title" content="वंशावळ: तुमच्या परिवाराचे झाड">
+<meta property="og:title" content="वंशावळ: सगळ्या परिवाराची एकच वंशावळ">
 <meta property="og:description" content="सगळे मिळून नावे जोडा आणि कोण कोणाचे काय लागते ते पहा.">
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://sayrahul.github.io/vanshaval/og.png">
 <meta name="referrer" content="no-referrer">
-<meta name="theme-color" content="#0f3d33">
+<meta name="theme-color" content="#ffffff">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="preload" href="fonts/mukta-devanagari-700-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/mukta-devanagari-600-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/hind-devanagari-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=12">
+<link rel="stylesheet" href="style.css?v=15">
 </head>
 <body>
 <div id="home">
+  <div class="bar"><p class="brand"><svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="4" width="10" height="10" rx="1.500"/><circle cx="24" cy="9" r="5"/><path d="M13 9h6M16 9v10"/><path d="M16 19l4.500 4.500L16 28l-4.500-4.500z"/></svg>वंशावळ</p><button id="new2" type="button">नवीन सुरू करा</button></div>
+  <section id="mine" hidden><h2>माझ्या वंशावळी</h2><div id="fams"></div></section>
   <section class="hero">
-    <div class="copy">
-      <p class="brand"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22V9M12 15 6 10M12 13l6-4"/><circle cx="12" cy="6" r="3.500"/><circle cx="5" cy="9" r="2.500"/><circle cx="19" cy="8" r="2.500"/></svg>वंशावळ</p>
-      <h1>तुमच्या परिवाराचे झाड, सगळ्यांनी मिळून वाढवलेले</h1>
-      <p>आजोबांपासून नातवंडांपर्यंत सगळ्यांची नावे एका जागी. कोणावरही टॅप करा आणि ते तुमचे कोण लागतात ते लगेच पहा.</p>
-      <div class="cta"><button class="go" id="new" type="button">नवीन वंशावळ सुरू करा</button><button id="demo" type="button">नमुना पहा</button></div>
-    </div>
-    <div id="banyan"></div>
+    <div class="copy"><h1>सगळ्या परिवाराची एकच वंशावळ</h1>
+      <p>आजोबांपासून नातवंडांपर्यंत सगळ्यांची नावे एका जागी. कोण तुमचे नेमके काय लागते ते लगेच कळते.</p>
+      <div class="cta"><button class="go" id="new" type="button">नवीन वंशावळ सुरू करा</button><button id="demo" type="button">पूर्ण नमुना पहा</button></div></div>
+    <div class="stage"><div id="live" role="group" aria-label="नमुना झाड"></div><p id="lcap" aria-live="polite"></p></div>
   </section>
-  <section id="mine" class="wrap" hidden><h2>माझ्या वंशावळी</h2><div id="fams"></div></section>
-  <section class="wrap how"><h2>तीन पायऱ्यांत सुरुवात</h2>
-    <ol><li><div id="h1"></div><h3>स्वतःपासून सुरू करा</h3><p>तुमचे नाव लिहा, मग आई, वडील, भावंडे आणि मुले जोडा.</p></li><li><div id="h2"></div><h3 id="h2t">परिवाराला लिंक पाठवा</h3><p id="h2p">लिंक असलेला प्रत्येकजण आपल्या घरातील नावे जोडू आणि दुरुस्त करू शकतो.</p></li><li><div id="h3"></div><h3>नाती शोधा</h3><p>कोणतीही दोन नावे निवडा. चुलत, मामे, आते: नेमके नाते आणि मधला दुवा दिसतो.</p></li></ol></section>
-  <section class="safe"><div class="wrap"><h2>परिवाराची माहिती परिवारापुरती</h2><p>वंशावळी कुठेही सार्वजनिक यादीत दिसत नाहीत. मात्र लिंक ज्याच्याकडे आहे तो ती पाहू आणि बदलू शकतो, म्हणून ती फक्त परिवारात पाठवा. फोन नंबर, आधार किंवा जन्मतारीख लिहू नका.</p><p><label class="file">जुन्या प्रतीची फाइल उघडा<input id="imp" type="file" accept=".json,application/json"></label></p></div></section>
+  <section class="how"><h2>सुरुवात कशी करायची</h2><ol>
+    <li><h3>स्वतःचे नाव लिहा</h3><p>मग आई, वडील, भावंडे आणि मुले एकेक करून जोडा. English मध्ये लिहिले तरी नाव मराठीत येते.</p></li>
+    <li><h3>परिवाराला लिंक पाठवा</h3><p id="h2p">एक लिंक फक्त पाहण्यासाठी आणि एक नावे जोडण्यासाठी. कोणाकडे कोणती द्यायची ते तुम्ही ठरवा.</p></li>
+    <li><h3>राहिलेली नावे भरा</h3><p>कोणाचे वडील, पत्नी किंवा गाव लिहायचे राहिले आहे त्याची यादी आपोआप तयार होते.</p></li></ol></section>
+  <section class="ask"><h2>नेहमीचे प्रश्न</h2><div>
+    <details><summary>आमची माहिती कोणाला दिसते?</summary><p>वंशावळी कुठेही सार्वजनिक यादीत दिसत नाहीत. लिंक ज्याच्याकडे आहे त्यालाच झाड दिसते, म्हणून ती फक्त परिवारात पाठवा. फोन नंबर, आधार किंवा जन्मतारीख लिहू नका.</p></details>
+    <details><summary>कोणी चुकून काही बदलले तर?</summary><p>“बदल” मध्ये कोणी काय बदलले ते दिसते. “परत करा” दाबले की जुनी माहिती परत येते.</p></details>
+    <details><summary>एका व्यक्तीशी दोन नाती असतील तर?</summary><p>दोन्ही नाती दिसतात. झाडावर त्या व्यक्तीच्या दोन्ही जागा एकमेकींना जोडलेल्या असतात.</p></details>
+    <details><summary>माझ्याकडे आधीची प्रत आहे. ती कशी उघडू?</summary><p><label class="file">प्रतीची फाइल निवडा<input id="imp" type="file" accept=".json,application/json"></label></p></details></div></section>
+  <footer><svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="4" width="10" height="10" rx="1.500"/><circle cx="24" cy="9" r="5"/><path d="M13 9h6M16 9v10"/><path d="M16 19l4.500 4.500L16 28l-4.500-4.500z"/></svg><p>वंशावळ. पुरुष चौकोनात आणि स्त्रिया गोलात, ही वंशावळ लिहिण्याची जुनी पद्धत.</p></footer>
 </div>
 
 <div id="app" hidden>
-  <header><button id="back" type="button" aria-label="मुख्य पान"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h1 id="fname"></h1><span id="rot">फक्त पाहण्यासाठी</span><button id="me" type="button">मी कोण?</button><button id="share" class="go" type="button">शेअर</button></header>
+  <header><button id="back" type="button" aria-label="मुख्य पान"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h1 id="fname"></h1><span id="rot">फक्त पाहण्यासाठी</span><button id="find" class="ic" type="button" aria-label="झाडावर शोधा"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.500"/><path d="M16 16l4.500 4.500"/></svg></button><button id="me" type="button">मी कोण?</button><button id="share" class="go" type="button" aria-label="शेअर"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 7.500L12 3.500l4 4M6 11v8.500h12V11"/></svg><span>शेअर</span></button></header>
   <main>
-    <section id="v-tree" aria-label="झाड"><div id="roots" role="group" aria-label="घराणे निवडा"></div><div id="wrap"><div id="size"><div id="tree"></div></div></div>
-      <div id="hint" hidden></div>
-      <div id="zoom"><button type="button" data-z="1.25" aria-label="मोठे करा">+</button><button type="button" data-z="0.8" aria-label="लहान करा">−</button><button type="button" class="w" data-z="fit">पूर्ण</button><button type="button" class="w" data-z="me">मी</button></div></section>
+    <section id="v-tree" aria-label="झाड"><div id="mode" role="group" aria-label="झाड कसे पाहायचे"></div><div id="roots" role="group" aria-label="घराणे निवडा"></div><div id="near" hidden></div><div id="wrap"><div id="size"><div id="tree"></div></div></div>
+      <div id="dock"><div id="zoom"><button type="button" data-z="0.8" aria-label="लहान करा"><svg viewBox="0 0 24 24"><path d="M6 12h12"/></svg></button><button type="button" data-z="1.25" aria-label="मोठे करा"><svg viewBox="0 0 24 24"><path d="M6 12h12M12 6v12"/></svg></button><button type="button" data-z="fit" aria-label="पूर्ण झाड दाखवा"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button><button type="button" data-z="me" aria-label="माझ्या जागी जा"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button></div><div id="hint" hidden></div><div id="cap" hidden></div></div></section>
     <section id="v-kin" class="v" hidden aria-label="नाते"><div class="pad"><div id="pair"></div><div id="ans" aria-live="polite"></div><div id="chain"></div></div></section>
     <section id="v-list" class="v" hidden aria-label="माणसे"><div class="pad"><div id="stats"></div><input id="q" type="search" placeholder="नाव किंवा गाव शोधा, जसे राहुल किंवा Rahul" aria-label="नाव किंवा गाव शोधा" autocomplete="off"><div id="tabs" class="seg"></div><div id="prog" hidden></div><p id="cnt"></p><ul id="list" class="rows"></ul></div></section>
     <section id="v-log" class="v" hidden aria-label="बदल"><div class="pad"><h2>कोणी काय बदलले</h2><p>चूक झाली तर “परत करा” दाबा. जुनी माहिती परत येईल.</p><ul id="logs" class="rows"></ul><div class="act"><button id="dl" type="button">प्रत डाउनलोड करा</button><button id="ren" type="button">परिवाराचे नाव बदला</button></div></div></section>
@@ -49,9 +53,9 @@
   </main>
   <nav aria-label="विभाग"><button type="button" data-v="tree"><svg viewBox="0 0 24 24"><path d="M12 8v5M5 17v-2q0-2 2-2h10q2 0 2 2v2"/><circle cx="12" cy="5" r="3"/><circle cx="5" cy="19" r="2"/><circle cx="19" cy="19" r="2"/></svg>झाड</button><button type="button" data-v="kin"><svg viewBox="0 0 24 24"><circle cx="6" cy="7" r="3.500"/><circle cx="18" cy="17" r="3.500"/><path d="M9.500 7H14q3 0 3 3t-3 2.500h-4q-3 0-3 2.500t3 2h4.500"/></svg>नाते</button><button type="button" data-v="list"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 20q1-6 7-6t7 6M16 4.500q4 .5 4 4t-3 4M18 15q3 1 4 5"/></svg>माणसे</button><button type="button" data-v="log"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 3-6.200M4 4v4h4M12 8v4l3 2"/></svg>बदल</button></nav>
 </div>
-<dialog id="dlg" aria-label="माहिती"><button id="x" type="button" aria-label="बंद करा">×</button><div id="body"></div></dialog>
+<dialog id="dlg" aria-label="माहिती" tabindex="-1"><button id="x" type="button" aria-label="बंद करा"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><div id="body"></div></dialog>
 <div id="toast" role="status" hidden></div>
 <noscript>हे पान पाहण्यासाठी JavaScript सुरू करा.</noscript>
-<script src="config.js?v=12"></script><script src="translit.js?v=12"></script><script src="kin.js?v=12"></script><script src="app.js?v=12"></script>
+<script src="config.js?v=15"></script><script src="translit.js?v=15"></script><script src="kin.js?v=15"></script><script src="app.js?v=15"></script>
 </body>
 </html>
