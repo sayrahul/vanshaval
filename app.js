@@ -5,7 +5,7 @@ const js=(t,d)=>{try{return JSON.parse(t)||d}catch(e){return d}};
 const nid=k=>k+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const secret=()=>[...crypto.getRandomValues(new Uint8Array(22))].map(b=>'abcdefghijkmnpqrstuvwxyz23456789'[b&31]).join('');
 const clone=o=>JSON.parse(JSON.stringify(o));
-let META={},ME='',SEL='',ROOT='',Z=1,pos={},open={},view='tree',FAM=null,store=null,loaded=false,dirty=false,cur=null,A='',B='',shown=new Set;
+let RO=false,META={},ME='',SEL='',ROOT='',Z=1,pos={},open={},view='tree',FAM=null,store=null,loaded=false,dirty=false,cur=null,A='',B='',shown=new Set;
 
 /* ---------- माहिती साठवणे ---------- */
 const put=(o,path,v,merge)=>{const k=path.split('/').filter(Boolean);if(!k.length)return v||{};const r={...o};let x=r;k.slice(0,-1).forEach(i=>x=x[i]={...(x[i]||{})});const l=k[k.length-1];if(v===null)delete x[l];else x[l]=merge?{...(x[l]||{}),...v}:v;return r};
@@ -13,26 +13,28 @@ const put=(o,path,v,merge)=>{const k=path.split('/').filter(Boolean);if(!k.lengt
 function deviceStore(key,data){
   let d=data||js(ls('fam:'+key),null);if(!d)return null;let fn;
   if(key)addEventListener('storage',e=>{if(e.key==='fam:'+key&&fn){d=js(e.newValue,d);fn(d)}});
-  return {start(f){fn=f;f(d)},stop(){fn=null},async log(){return d.log||{}},
+  return {start(f){fn=f;f(d)},stop(){fn=null},async log(){return d.log||{}},async photos(v){const o={};v.forEach(i=>{if(d.photos?.[i])o[i]=d.photos[i]});return o},
     async write(ops){let n=d;for(const o of ops)n=put(n,o.path,o.data,o.op==='update');if(key&&ls('fam:'+key,JSON.stringify(n))===false)throw 'full';d=n;fn?.(d)}};
 }
 /* Google Sheet, Apps Script web app मार्फत. text/plain मुळे CORS ची अडचण येत नाही. */
 async function sheetCall(q){const r=await fetch(SHEET_URL,{method:'POST',body:JSON.stringify(q)});if(!r.ok)throw 'net';const d=await r.json().catch(()=>{throw 'net'});if(d.err)throw d.err;return d}
 function cloudStore(c){
   let d=null,rev=0,fn,timer,busy=0;
-  const pull=async()=>{const x=await sheetCall({a:'get',c,rev});if(x.same||busy||x.rev<rev)return;rev=x.rev;d={meta:x.meta,people:x.people};fn?.(d)};
+  const pull=async()=>{const x=await sheetCall({a:'get',c,rev});if(x.same||busy||x.rev<rev)return;rev=x.rev;d={meta:x.meta,people:x.people,ro:x.edit===false};fn?.(d)};
   const wake=()=>{if(!document.hidden&&fn&&d)pull().catch(()=>{})};
-  return {start(f,bad){fn=f;pull().then(()=>{timer=setInterval(wake,20000);document.addEventListener('visibilitychange',wake)},e=>bad(e==='none'?'none':'net'))},
-    stop(){fn=null;clearInterval(timer);document.removeEventListener('visibilitychange',wake)},log:async()=>(await sheetCall({a:'log',c})).log,
+  return {start(f,bad){fn=f;pull().then(()=>{timer=setInterval(wake,20000);document.addEventListener('visibilitychange',wake)},e=>bad(e==='none'||e==='key'?e:'net'))},
+    stop(){fn=null;clearInterval(timer);document.removeEventListener('visibilitychange',wake)},log:async()=>(await sheetCall({a:'log',c})).log,photos:async v=>(await sheetCall({a:'photos',c,v})).photos,
+    async name(slug,open){const x=await sheetCall({a:'name',c,slug,open});rev=x.rev;d={...d,meta:x.meta};return x.meta},
     async write(ops){busy++;let x;try{x=await sheetCall({a:'write',c,ops})}finally{busy--}
-      if(x.rev===rev+1){for(const o of ops)if(!o.path.startsWith('log/'))d=put(d,o.path,o.data,o.op==='update');rev=x.rev;fn?.(d)}else await pull().catch(()=>{})}};
+      if(x.rev===rev+1){for(const o of ops)if(!/^(log|photos)\//.test(o.path))d=put(d,o.path,o.data,o.op==='update');rev=x.rev;fn?.(d)}else await pull().catch(()=>{})}};
 }
 const famList=()=>js(ls('fams'),[]);
 const remember=(c,name)=>{const l=famList().filter(f=>f.c!==c);l.unshift({c,name});ls('fams',JSON.stringify(l.slice(0,30)))};
-async function createFam(name,people,me){
+async function createFam(name,people,me,photos={}){
   const d={meta:{name,at:Date.now()},people};let c;
-  if(SHEET_URL){c=secret();await sheetCall({a:'create',c,...d})}
-  else{c='l-'+nid('');if(ls('fam:'+c,JSON.stringify(d))===false)throw 'full'}
+  if(SHEET_URL){c=secret();await sheetCall({a:'create',c,...d});
+    const l=Object.entries(photos);for(let i=0;i<l.length;i+=20)await sheetCall({a:'write',c,ops:l.slice(i,i+20).map(([v,data])=>({op:'set',path:'photos/'+v,data}))}).catch(()=>{})}
+  else{c='l-'+nid('');if(ls('fam:'+c,JSON.stringify({...d,photos}))===false)throw 'full'}
   if(me)ls('me:'+c,me);remember(c,name);location.hash=c;
 }
 
@@ -64,13 +66,13 @@ function drawTree(){
   S=layout();S.h+=UP;let l='';const now=new Set;
   for(const t of S.T)if(t.op)for(const c of t.c){const y=t.y+138,e=t.y+H;l+=`<path d="M${t.x} ${y}C${t.x} ${y+44} ${c.x} ${e-44} ${c.x} ${e}" stroke="${c.col}" ${c.u?'stroke-dasharray="3 11"':''}/>`}
   const nw=k=>{now.add(k);return shown.has(k)?'':'pop'};
-  $('tree').innerHTML=`<svg width="${S.w}" height="${S.h}" style="top:${UP}px" aria-hidden="true">${l}</svg><button type="button" class="up" data-up="1" style="left:${pos[ROOT].x-(P[ROOT].s?W/2:0)-20}px;top:4px;margin-left:${P[ROOT].s?0:-50}px">+ आई-वडील</button>`+
+  $('tree').innerHTML=`<svg width="${S.w}" height="${S.h}" style="top:${UP}px" aria-hidden="true">${l}</svg><button type="button" class="up" ${RO?'hidden':''} data-up="1" style="left:${pos[ROOT].x-(P[ROOT].s?W/2:0)-20}px;top:4px;margin-left:${P[ROOT].s?0:-50}px">+ आई-वडील</button>`+
     S.T.map(t=>`<div class="bg ${nw('b'+t.i)}" style="left:${t.x-t.w/2-4}px;top:${t.y+UP}px;width:${t.w+8}px;--c:${t.col}"></div>`).join('')+
     S.N.map(n=>{const p=P[n.id];return `<button type="button" class="p ${nw(p.id)} ${p.id===ME?'me':p.id===SEL?'sel':''}" data-i="${esc(p.id)}" style="left:${n.x-W/2}px;top:${n.y+UP}px">${face(p)}<b>${p.late?'कै. ':''}${esc(p.n)}</b><i>${esc(rel(ME,p.id)||p.sn||'')}</i></button>`}).join('')+
     S.T.filter(t=>t.n).map(t=>`<button type="button" class="t" data-t="${esc(t.i)}" aria-expanded="${!!t.op}" aria-label="${esc(P[t.i].n)} यांची ${t.n} मुले ${t.op?'लपवा':'दाखवा'}" style="left:${t.x-30}px;top:${t.y+UP+110}px;--c:${t.col}">${t.op?'−':'+ '+t.n}</button>`).join('');
   shown=now;zoom(Z);hint();
 }
-function hint(){const m=P[ME],n=Object.keys(P).length,h=$('hint');if(!m||n>7||FAM?.kind==='demo'){h.hidden=true;return}
+function hint(){const m=P[ME],n=Object.keys(P).length,h=$('hint');if(RO||!m||n>7||FAM?.kind==='demo'){h.hidden=true;return}
   const o=[['dad','वडील',!m.f],['mom','आई',!m.m],['bro','भाऊ',m.f||m.m],['sis','बहीण',m.f||m.m],['sp',m.g==='m'?'पत्नी':'पती',!m.s],['son','मुलगा',m.s],['dau','मुलगी',m.s]].filter(x=>x[2]).slice(0,4);
   h.hidden=false;h.innerHTML=`<b>आता तुमच्या जवळचे कोण जोडायचे?</b><div>${o.map(([k,t])=>`<button type="button" data-n="${k}">+ ${t}</button>`).join('')}</div>`}
 $('hint').onclick=e=>{const b=e.target.closest('button');if(b)form({k:'n',i:ME,n:b.dataset.n})};
@@ -106,10 +108,27 @@ function drawKin(){if(!P[A])A=P[ME]?ME:Object.keys(P)[0]||'';if(!P[B]||B===A)B=P
 $('pair').onclick=e=>{const k=e.target.closest('button')?.dataset.k;if(k==='2'){[A,B]=[B,A];drawKin()}else if(k)choose('कोण निवडायचे?',i=>{k==='0'?A=i:B=i;if(A===B)k==='0'?B='':A='';drawKin()})};
 const row=p=>`<li><button type="button" class="r" data-i="${esc(p.id)}">${face(p)}<span class="x"><b>${esc(full(p))}</b><small>${esc([p.alt,p.now||p.vil].filter(Boolean).join(', '))}</small></span><em>${esc(rel(ME,p.id))}</em></button></li>`;
 const find=q=>{q=q.trim().toLowerCase();return Object.values(P).filter(p=>!q||q.split(/\s+/).every(w=>[p.n,p.sn,p.alt,p.mh,p.vil,p.now,P[p.f]?.n].some(t=>hits(t,w)))).map(p=>[p,q&&hits(p.n,q.split(/\s+/)[0])?0:1]).sort((a,b)=>a[1]-b[1]||a[0].n.localeCompare(b[0].n,'mr')).map(x=>x[0])};
-function drawList(){const r=find($('q').value),v=new Set(Object.values(P).flatMap(p=>[p.vil,p.now]).filter(Boolean).map(x=>x.split(',')[0].trim())),dp=(i,s=0)=>s>40?s:Math.max(s,...kids(i).map(k=>dp(k.id,s+1)));
-  $('stats').innerHTML=[[Object.keys(P).length,'माणसे'],[Math.max(0,...roots().map(x=>dp(x.id)))+1,'पिढ्या'],[v.size,'गावे']].map(x=>`<div><b>${x[0]}</b>${x[1]}</div>`).join('');
-  $('cnt').textContent=r.length?($('q').value.trim()?r.length+' सापडले':''):'या नावाचे कोणी सापडले नाही. झाडावर जवळच्या नातेवाईकावर टॅप करून नाव जोडा.';$('list').innerHTML=r.map(row).join('')}
-$('q').oninput=drawList;$('list').onclick=e=>{const b=e.target.closest('.r');if(b)person(b.dataset.i)};
+/* काय माहिती बाकी आहे. na मध्ये "माहीत नाही" असे ठरवलेल्या गोष्टी असतात. */
+let gaps=false;
+function missing(p){const na=(p.na||'').split(','),k=kids(p.id).length,o=[];
+  if(!p.f)o.push(['f','वडील']);if(!p.m)o.push(['m','आई']);
+  if(!p.s&&(k||sibs(p).some(q=>q.s)))o.push(['s',p.g==='m'?'पत्नी':'पती']);
+  if(!p.vil&&!p.now)o.push(['v','गाव']);if(p.g==='f'&&p.s&&!p.mh)o.push(['h','माहेरचे आडनाव']);if(p.u)o.push(['u','नात्याची खात्री']);
+  return o.filter(x=>!na.includes(x[0]))}
+function drawList(){const all=Object.values(P),r=find($('q').value),v=new Set(all.flatMap(p=>[p.vil,p.now]).filter(Boolean).map(x=>x.split(',')[0].trim())),dp=(i,s=0)=>s>40?s:Math.max(s,...kids(i).map(k=>dp(k.id,s+1)));
+  $('stats').innerHTML=[[all.length,'माणसे'],[Math.max(0,...roots().map(x=>dp(x.id)))+1,'पिढ्या'],[v.size,'गावे']].map(x=>`<div><b>${x[0]}</b>${x[1]}</div>`).join('');
+  const left=all.filter(p=>missing(p).length).length,done=all.length-left;if(RO)gaps=false;
+  $('tabs').innerHTML=RO?'':`<button type="button" data-g="" aria-pressed="${!gaps}">सगळे</button><button type="button" data-g="1" aria-pressed="${gaps}">माहिती बाकी (${left})</button>`;
+  $('prog').hidden=!gaps;$('prog').innerHTML=`<p><b>${all.length} पैकी ${done} जणांची</b> माहिती पूर्ण आहे. जे माहीत आहे त्यावर टॅप करून भरा.</p><div><span style="width:${all.length?done/all.length*100:0}%"></span></div>`;
+  const l=gaps?r.map(p=>[p,missing(p)]).filter(x=>x[1].length).sort((a,b)=>b[1].length-a[1].length):r;
+  $('cnt').textContent=l.length?($('q').value.trim()?l.length+' सापडले':''):gaps&&!$('q').value.trim()?'सगळी माहिती पूर्ण आहे.':'या नावाचे कोणी सापडले नाही. झाडावर जवळच्या नातेवाईकावर टॅप करून नाव जोडा.';
+  $('list').innerHTML=gaps?l.map(([p,m])=>row(p).replace('</li>',`<div class="gap" data-p="${esc(p.id)}">${m.map(x=>`<button type="button" data-k="${x[0]}">+ ${x[1]}</button>`).join('')}<button type="button" class="na" data-k="na">माहीत नाही</button></div></li>`)).join(''):l.map(row).join('')}
+$('tabs').onclick=e=>{const b=e.target.closest('button');if(b){gaps=!!b.dataset.g;drawList()}};
+$('q').oninput=drawList;$('list').onclick=async e=>{const b=e.target.closest('.r');if(b)return person(b.dataset.i);
+  const g=e.target.closest('.gap button');if(!g)return;const i=g.parentNode.dataset.p,k=g.dataset.k,p=P[i];
+  if(k==='na'){if(!g.dataset.c){g.dataset.c=1;g.textContent='यादीतून काढायचे?';return}g.disabled=true;await save([{id:i,up:{na:[...new Set([...(p.na||'').split(',').filter(Boolean),...missing(p).map(x=>x[0])])].join(',')}}],p.n+' यांची राहिलेली माहिती कोणाला माहीत नाही');return drawList()}
+  if(k==='f'||k==='m'||k==='s')return form({k:'n',i,n:{f:'dad',m:'mom',s:'sp'}[k]});
+  form({k:'e',i});if(k==='u')$('fix').open=true;const f=$({v:'fvil',h:'fmh',u:'fu'}[k]);f.scrollIntoView({block:'center'});f.focus()};
 let LOG=[];
 async function drawLog(){const f=FAM;try{const l=await store.log();if(f!==FAM)return;LOG=Object.entries(l).map(([id,x])=>({...x,id}))}catch(e){$('logs').innerHTML='<li class="log">बदलांची यादी उघडली नाही. इंटरनेट तपासा.</li>';return}
   const seen=new Set;$('logs').innerHTML=LOG.sort((a,b)=>b.at-a.at).slice(0,100).map(l=>{const ids=(l.b||[]).map(x=>x.id),ok=ids.length&&!ids.some(i=>seen.has(i));ids.forEach(i=>seen.add(i));
@@ -117,12 +136,12 @@ async function drawLog(){const f=FAM;try{const l=await store.log();if(f!==FAM)re
 $('logs').onclick=async e=>{const b=e.target.closest('[data-u]');if(!b)return;if(!b.dataset.c){b.dataset.c=1;b.textContent='नक्की?';return}
   const l=LOG.find(x=>x.id===b.dataset.u);b.disabled=true;await save(l.b.map(x=>({id:x.id,set:x.d||{...RAW[x.id],del:true}})),'परत केले: '+l.t);drawLog()};
 const toast=t=>{const o=$('toast');o.textContent=t;o.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>o.hidden=true,3500)};
-async function save(c,text){
+async function save(c,text,extra=[]){
   const b=c.map(x=>({id:x.id,d:RAW[x.id]?clone(RAW[x.id]):null}));
-  try{await store.write([...c.map(x=>({op:x.set?'set':'update',path:'people/'+x.id,data:x.set||x.up})),{op:'set',path:'log/'+nid('l'),data:{at:Date.now(),w:P[ME]?full(P[ME]):'',t:text.slice(0,300),b}}]);toast(FAM.kind==='demo'?'नमुन्यात जोडले. हे जतन होत नाही.':'जतन झाले');return true}
-  catch(e){toast('जतन झाले नाही. इंटरनेट तपासून पुन्हा करा.');return false}
+  try{await store.write([...extra,...c.map(x=>({op:x.set?'set':'update',path:'people/'+x.id,data:x.set||x.up})),{op:'set',path:'log/'+nid('l'),data:{at:Date.now(),w:P[ME]?full(P[ME]):'',t:text.slice(0,300),b}}]);toast(FAM.kind==='demo'?'नमुन्यात जोडले. हे जतन होत नाही.':'जतन झाले');return true}
+  catch(e){toast(e==='view'?'ही लिंक फक्त पाहण्यासाठी आहे.':extra.length&&e==='bad'?'फोटोसाठी Google Sheet चा कोड नवीन करावा लागेल.':e==='full'?'या फोनमध्ये जागा शिल्लक नाही.':'जतन झाले नाही. इंटरनेट तपासून पुन्हा करा.');return false}
 }
-const backup=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({name:META.name,people:RAW})],{type:'application/json'}));a.download='vanshaval-'+new Date().toLocaleDateString('en-CA')+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
+const backup=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({name:META.name,people:RAW,photos:Object.fromEntries(Object.values(P).filter(p=>PH[p.ph]).map(p=>[p.ph,PH[p.ph]]))})],{type:'application/json'}));a.download='vanshaval-'+new Date().toLocaleDateString('en-CA')+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
 $('dl').onclick=backup;
 $('ren').onclick=()=>{sheet(`<h2>परिवाराचे नाव</h2><form id="rf"><input id="rn" maxlength="60" value="${esc(META.name)}" aria-label="परिवाराचे नाव" required><button class="go">जतन करा</button></form>`,{k:'r'});$('rf').onsubmit=async e=>{e.preventDefault();const n=$('rn').value.trim();if(!n)return;try{await store.write([{op:'set',path:'meta',data:{...META,name:n}}]);dirty=false;dlg.close();draw()}catch(x){toast('जतन झाले नाही.')}}};
 
@@ -135,9 +154,9 @@ const chips=(t,l)=>l.length?`<h3>${t}</h3><div class="ch">${l.map(p=>`<button ty
 function person(i){const p=P[i];if(!p)return dlg.close();SEL=i;const f=(k,v)=>v?`<dt>${k}</dt><dd>${esc(v)}</dd>`:'',r=rel(ME,i);
   sheet(`<div class="hd">${face(p)}<div><h2>${esc(full(p))}</h2>${r?`<p>${i===ME?'हे तुम्ही आहात':'तुमचे नाते: '+esc(r)}</p>`:''}</div></div>
   <dl>${f('दुसरे नाव',p.alt)}${f('माहेरचे आडनाव',p.mh)}${f('मूळ गाव',p.vil)}${f('सध्या',p.now)}${f('टीप',p.note)}</dl>${p.u?'<p>या व्यक्तीच्या आई-वडिलांच्या नात्याची खात्री बाकी आहे.</p>':''}
-  <div class="act"><button type="button" class="go" data-a="add">नातेवाईक जोडा</button><button type="button" class="go" data-a="edit">माहिती बदला</button></div>
+  ${RO?'':`<div class="act"><button type="button" class="go" data-a="add">नातेवाईक जोडा</button><button type="button" class="go" data-a="edit">माहिती बदला</button></div>`}
   ${chips('आई-वडील',[P[p.f],P[p.m]].filter(Boolean))}${chips(p.g==='m'?'पत्नी':'पती',[P[p.s]].filter(Boolean))}${chips('मुले',kids(i))}${chips('भावंडे',sibs(p))}
-  <div class="act"><button type="button" data-a="see">झाडावर दाखवा</button>${i===ME?'':`<button type="button" data-a="me">${p.g==='f'?'ही':'हा'} मी आहे</button>`}</div>`,{k:'p',i})}
+  <div class="act"><button type="button" data-a="see">झाडावर दाखवा</button>${RO?'':`<button type="button" data-a="ph">${p.ph?'फोटो बदला':'फोटो लावा'}</button>`}${i===ME?'':`<button type="button" data-a="me">${p.g==='f'?'ही':'हा'} मी आहे</button>`}</div>`,{k:'p',i})}
 function setMe(i){ME=i;A='';if(FAM.kind!=='demo')ls('me:'+FAM.c,i||null);draw();if(i)goTo(i)}
 function choose(t,cb,extra=''){sheet(`<h2>${t}</h2><input id="wq" type="search" placeholder="नाव शोधा, जसे राहुल किंवा Rahul" aria-label="नाव शोधा" autocomplete="off"><ul id="wl" class="rows"></ul>${extra}`,{k:'w',cb});const d=()=>$('wl').innerHTML=find($('wq').value).map(row).join('');$('wq').oninput=d;d()}
 const who=()=>choose('तुम्ही कोण आहात?',setMe,'<button type="button" class="plain" data-a="skip">माझे नाव झाडावर नाही</button>');
@@ -187,23 +206,61 @@ async function submit(ev){ev.preventDefault();const c=cur,v=k=>$(k)?.value.trim(
 bd.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||!cur)return;const {a,i,n}=b.dataset,c=cur;
   if(i){if(c.k==='w'){dlg.close();c.cb(i)}else person(i);return}
   if(n)return form({k:'n',i:c.i,n});
-  if(a==='add')add(c.i);if(a==='edit')form({k:'e',i:c.i});
+  if(a==='ph')photo(c.i);if(a==='add')add(c.i);if(a==='edit')form({k:'e',i:c.i});
   if(a==='see'){dlg.close();goTo(c.i)}if(a==='me'){dlg.close();setMe(c.i)}
   if(a==='skip'){ls('skip:'+FAM.c,'1');dlg.close();setMe('')}
   if(a==='bk')backup();
-  if(a==='cp'){try{await navigator.clipboard.writeText($('lk').value);toast('लिंक कॉपी झाली')}catch(x){$('lk').select()}}
-  if(a==='ns'){navigator.share({title:META.name,text:shareText(),url:location.href}).catch(()=>{})}
-  if(a==='upc'){b.disabled=true;try{await createFam(META.name,RAW,ME);dlg.close()}catch(x){b.disabled=false;toast('इंटरनेट तपासून पुन्हा करा.')}}
+  if(a==='cp'){const l=$(b.dataset.f);try{await navigator.clipboard.writeText(l.value);toast('लिंक कॉपी झाली')}catch(x){l.select()}}if(a==='nm')naming();
+  if(a==='upc'){b.disabled=true;try{await createFam(META.name,RAW,ME,PH);dlg.close()}catch(x){b.disabled=false;toast('इंटरनेट तपासून पुन्हा करा.')}}
   if(a==='del'){const p=P[c.i];if(kids(p.id).length){$('err').textContent='यांची मुले झाडावर आहेत. आधी त्यांची नावे काढा किंवा नाते दुरुस्त करा.';return}
     if(!b.dataset.c){b.dataset.c=1;b.textContent='नक्की काढायचे?';return}
     b.disabled=true;const ch=[{id:p.id,up:{del:true,s:''}}];if(p.s)ch.push({id:p.s,up:{s:''}});if(await save(ch,p.n+' यांचे नाव काढले')){if(ME===p.id){ME='';ls('me:'+FAM.c,null)}dirty=false;dlg.close();draw()}else b.disabled=false}
 });
 const shareText=()=>META.name+' यांची वंशावळ. तुमचे नाव शोधा आणि घरातील नावे जोडा:';
-$('share').onclick=()=>{
+const home_=()=>location.href.split('#')[0],waBtn=(t,u)=>`<a class="wa" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(t+' '+u)}">WhatsApp</a>`;
+const linkBox=(id,h,n,u,t)=>`<section class="lk"><h3>${h}</h3><p class="note">${n}</p><input id="${id}" readonly value="${esc(u)}" aria-label="${h}"><div class="act"><button type="button" class="go" data-a="cp" data-f="${id}">लिंक कॉपी करा</button>${waBtn(t,u)}</div></section>`;
+const viewUrl=()=>home_()+'#'+META.slug+(META.open?'':'-'+META.vk);
+function share(){
   if(FAM.kind==='demo')return start();
-  sheet(FAM.kind==='cloud'?`<h2>परिवाराला पाठवा</h2><p>ही लिंक असलेला प्रत्येकजण झाड पाहू आणि बदलू शकतो.</p><input id="lk" readonly value="${esc(location.href)}" aria-label="लिंक"><div class="act"><button type="button" class="go" data-a="cp">लिंक कॉपी करा</button><a class="wa" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(shareText()+' '+location.href)}">WhatsApp</a></div>${navigator.share?'<button type="button" data-a="ns" class="plain">दुसरीकडे पाठवा</button>':''}`
-  :SHEET_URL?`<h2>परिवाराला पाठवा</h2><p>ही वंशावळ सध्या फक्त या फोनमध्ये आहे. लिंक बनवली की सगळे मिळून बदल करू शकतील.</p><button type="button" class="go" data-a="upc">शेअर करण्याची लिंक बनवा</button>`
-  :`<h2>ही वंशावळ या फोनमध्ये आहे</h2><p>लिंकने शेअर करण्याची सोय अजून सुरू झालेली नाही. तोपर्यंत प्रतीची फाइल पाठवा. समोरची व्यक्ती मुख्य पानावर ती उघडू शकते.</p><button type="button" class="go" data-a="bk">प्रत डाउनलोड करा</button>`,{k:'s'})};
+  if(FAM.kind==='cloud'&&RO)return sheet(`<h2>परिवाराला पाठवा</h2>${linkBox('lk1','पाहण्याची लिंक','ही लिंक उघडणारे झाड पाहू शकतात, बदलू शकत नाहीत.',viewUrl(),viewText())}`,{k:'s'});
+  if(FAM.kind==='cloud'&&META.slug)return sheet(`<h2>परिवाराला पाठवा</h2>${linkBox('lk1','१. फक्त पाहण्याची लिंक','मोठ्या WhatsApp गटात ही पाठवा. कोणी काही बदलू शकत नाही.',viewUrl(),viewText())}${linkBox('lk2','२. बदलण्याची लिंक','नावे जोडणाऱ्या विश्वासू लोकांनाच पाठवा. ही गटात टाकू नका.',home_()+'#'+META.slug+'-'+META.ek,shareText())}<button type="button" class="plain" data-a="nm">लिंकचे नाव किंवा परवानगी बदला</button>`,{k:'s'});
+  if(FAM.kind==='cloud')return naming();
+  sheet(SHEET_URL?`<h2>परिवाराला पाठवा</h2><p>ही वंशावळ सध्या फक्त या फोनमध्ये आहे. लिंक बनवली की सगळे मिळून बदल करू शकतील.</p><button type="button" class="go" data-a="upc">शेअर करण्याची लिंक बनवा</button>`
+  :`<h2>ही वंशावळ या फोनमध्ये आहे</h2><p>लिंकने शेअर करण्याची सोय अजून सुरू झालेली नाही. तोपर्यंत प्रतीची फाइल पाठवा. समोरची व्यक्ती मुख्य पानावर ती उघडू शकते.</p><button type="button" class="go" data-a="bk">प्रत डाउनलोड करा</button>`,{k:'s'})}
+$('share').onclick=share;
+const viewText=()=>META.name+' यांची वंशावळ. तुमचे नाव निवडा आणि कोण तुमचे कोण लागते ते पहा:';
+function naming(){const w=String(META.name||'').split(/\s+/)[0],l=(isDev(w)?toLat(w).replace(/a$/,''):w).replace(/[^a-z0-9]/gi,'').slice(0,20),sg=META.slug||l.charAt(0).toUpperCase()+l.slice(1);
+  sheet(`<h2>लिंकचे नाव ठरवा</h2><form id="nmf"><label>नाव (English अक्षरे आणि अंक)<input id="nmi" value="${esc(sg)}" maxlength="20" autocomplete="off" autocapitalize="words" spellcheck="false" required></label><p class="note" id="nmp"></p>
+  <label class="c"><input type="checkbox" id="nmo" ${META.open?'checked':''}>फक्त नावानेच उघडू द्या</label><p class="note" id="nmw"></p><p id="nme" class="err" role="alert"></p><button class="go" id="nmk">जतन करा</button></form>`,{k:'r'});
+  const d=()=>{const v=$('nmi').value.trim(),o=$('nmo').checked;$('nmp').textContent='पाहण्याची लिंक: '+home_().replace('https://','')+'#'+(v||'…')+(o?'':'-'+(META.vk||'xxxxxx'));
+    $('nmw').textContent=o?'लक्षात ठेवा: हे नाव ओळखणारा कोणीही सगळ्यांची नावे, गावे आणि फोटो पाहू शकेल.':'लिंकमध्ये छोटा कोड राहील, त्यामुळे अनोळखी लोकांना झाड दिसणार नाही.'};
+  $('nmi').oninput=$('nmo').onchange=d;d();
+  $('nmf').onsubmit=async e=>{e.preventDefault();const v=$('nmi').value.trim(),err=t=>$('nme').textContent=t;if(!/^[A-Za-z0-9]{3,20}$/.test(v))return err('3 ते 20 English अक्षरे किंवा अंक वापरा. मध्ये जागा नको.');
+    $('nmk').disabled=true;$('nmk').textContent='जतन होत आहे…';
+    try{META=await store.name(v,$('nmo').checked);adopt();share()}catch(x){$('nmk').disabled=false;$('nmk').textContent='जतन करा';err(x==='taken'?'हे नाव दुसऱ्या परिवाराने घेतले आहे. दुसरे निवडा, जसे '+v+'Kinhi.':x==='slug'?'हे नाव चालत नाही. दुसरे निवडा.':x==='bad'?'यासाठी Google Sheet चा कोड नवीन करावा लागेल.':'इंटरनेट तपासून पुन्हा करा.')}}}
+/* पत्त्याच्या पट्टीत कोड न ठेवता फक्त नाव दाखवणे; कोड याच फोनमध्ये राहतो */
+function adopt(){if(FAM.kind!=='cloud'||!META.slug)return;const s=META.slug,low=s.toLowerCase(),k=META.ek||(RO&&!META.open?META.vk:'');
+  if(k&&ls('key:'+low,k)!==true)return;
+  if(FAM.c!==s){const old=FAM.c;if(ME)ls('me:'+s,ME);if(ls('skip:'+old))ls('skip:'+s,'1');ls('fams',JSON.stringify(famList().filter(f=>f.c!==old&&f.c!==s)));FAM.c=s;remember(s,META.name)}
+  if(location.hash!=='#'+s)history.replaceState(null,'','#'+s)}
+
+/* ---------- फोटो ---------- */
+const JPG=/^data:image\/jpeg;base64,[A-Za-z0-9+/=]{100,48000}$/;let asking=new Set;
+async function loadPhotos(){const f=FAM,st=store;let want=Object.values(RAW).map(p=>p&&!p.del&&p.ph).filter(v=>v&&!PH[v]&&!asking.has(v));if(!want.length)return;want.forEach(v=>asking.add(v));
+  const C=await self.caches?.open('photos').catch(()=>null),url=v=>location.origin+location.pathname+'photo/'+v,rest=[];let any=false;
+  for(const v of want){const h=await C?.match(url(v)).catch(()=>null),t=h&&await h.text();if(t&&JPG.test(t)){PH[v]=t;any=true}else rest.push(v)}
+  const show=()=>{if(any&&f===FAM){any=false;if(!dlg.open)draw();else if(cur?.k==='p')person(cur.i);else dirty=true}};show();
+  for(let i=0;i<rest.length;i+=30){const part=rest.slice(i,i+30);let o={};try{o=await st.photos(part)}catch(e){part.forEach(v=>asking.delete(v));continue}
+    for(const v in o)if(JPG.test(o[v])){PH[v]=o[v];any=true;C?.put(url(v),new Response(o[v])).catch(()=>{})}show()}}
+function photo(i){const p=P[i];sheet(`<h2>${esc(p.n)} यांचा फोटो</h2><label class="pick">फोटो निवडा<input id="pf" type="file" accept="image/*"></label><div id="pc" hidden><canvas id="cv" width="256" height="256" aria-label="फोटोची निवडलेली जागा"></canvas><p class="note">चेहरा गोलात येईल असा फोटो बोटाने सरकवा.</p><label>मोठे किंवा लहान<input id="pz" type="range" min="1" max="4" step="0.01" value="1"></label></div><p class="note">${META.open?'ही वंशावळ नावाने उघडते, त्यामुळे नाव ओळखणारा कोणीही फोटो पाहू शकेल.':'फोटो या वंशावळीची लिंक असलेल्यांनाच दिसेल.'} लहान मुलांचे फोटो त्यांच्या आई-वडिलांना विचारून लावा.</p><p id="perr" class="err" role="alert"></p><button type="button" class="go" id="pk" disabled>फोटो लावा</button>${p.ph?'<button type="button" class="plain" id="pd">फोटो काढून टाका</button>':''}`,{k:'ph',i});
+  const cv=$('cv'),x=cv.getContext('2d');let im,b,X=0,Y=0,g=null;
+  const paint=()=>{const z=b*$('pz').value,w=im.naturalWidth*z,h=im.naturalHeight*z;X=Math.min(0,Math.max(256-w,X));Y=Math.min(0,Math.max(256-h,Y));x.fillStyle='#fff';x.fillRect(0,0,256,256);x.imageSmoothingQuality='high';x.drawImage(im,X,Y,w,h)};
+  $('pf').onchange=e=>{const f=e.target.files[0];if(!f)return;const u=URL.createObjectURL(f),n=new Image;n.onload=()=>{URL.revokeObjectURL(u);im=n;b=256/Math.min(n.naturalWidth,n.naturalHeight);$('pz').value=1;X=(256-n.naturalWidth*b)/2;Y=n.naturalHeight>n.naturalWidth?(256-n.naturalHeight*b)*.3:0;$('pc').hidden=false;$('pk').disabled=false;$('perr').textContent='';paint()};n.onerror=()=>{URL.revokeObjectURL(u);$('perr').textContent='हा फोटो उघडला नाही. JPG किंवा PNG फोटो निवडा.'};n.src=u};
+  let zl=1;$('pz').oninput=()=>{const z=+$('pz').value;X=128-(128-X)*z/zl;Y=128-(128-Y)*z/zl;zl=z;paint()};
+  cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);g=[e.clientX,e.clientY,X,Y]};cv.onpointermove=e=>{if(!g)return;const s=256/cv.clientWidth;X=g[2]+(e.clientX-g[0])*s;Y=g[3]+(e.clientY-g[1])*s;paint()};cv.onpointerup=cv.onpointercancel=()=>g=null;
+  $('pk').onclick=async()=>{let q=.8,d;do{d=cv.toDataURL('image/jpeg',q);q-=.1}while(d.length>46000&&q>.2);const v=nid('f'),k=$('pk');k.disabled=true;k.textContent='जतन होत आहे…';PH[v]=d;
+    if(await save([{id:i,up:{ph:v}}],p.n+' यांचा फोटो लावला',[{op:'set',path:'photos/'+v,data:d}])){dirty=false;dlg.close();draw();person(i)}else{delete PH[v];if($('pk')){k.disabled=false;k.textContent='फोटो लावा'}}};
+  if($('pd'))$('pd').onclick=async e=>{e.target.disabled=true;if(await save([{id:i,up:{ph:''}}],p.n+' यांचा फोटो काढला')){dirty=false;dlg.close();draw();person(i)}else e.target.disabled=false}}
 
 /* ---------- English मध्ये लिहा, मराठीत मिळवा ---------- */
 const MR='#fn,#fsn,#falt,#fmh,#fvil,#fnow,#fnote,#nn,#ns,#rn';
@@ -234,19 +291,22 @@ bar.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return
 function show(v){view=v;for(const k of ['tree','kin','list','log'])$('v-'+k).hidden=k!==v;document.querySelectorAll('nav button').forEach(b=>b.dataset.v===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'))}
 document.querySelector('nav').onclick=e=>{const b=e.target.closest('button');if(b&&loaded){show(b.dataset.v);draw()}};
 function draw(){build();$('fname').textContent=META.name||'';document.title=(META.name?META.name+', ':'')+'वंशावळ';$('me').textContent=P[ME]?'मी: '+P[ME].n:'मी कोण?';({tree:drawTree,kin:drawKin,list:drawList,log:drawLog})[view]()}
-function got(d){RAW=d.people||{};META=d.meta||{};const was=loaded;loaded=true;$('wait').hidden=true;build();if(FAM.kind!=='demo'&&!was)remember(FAM.c,META.name);
+function got(d){RAW=d.people||{};META=d.meta||{};RO=!!d.ro;$('app').classList.toggle('ro',RO);adopt();const was=loaded;loaded=true;$('wait').hidden=true;loadPhotos();build();if(FAM.kind!=='demo'&&!was)remember(FAM.c,META.name);
   if(was&&dlg.open&&cur?.k!=='p'){dirty=true;return}
   draw();if(was&&dlg.open&&cur?.k==='p')person(cur.i);
   if(!was){if(P[ME]){goTo(ME);SEL=''}else{ME='';Z=.85;drawTree();centre(ROOT);if(!ls('skip:'+FAM.c))who()}}}
 function route(){
-  const h=location.hash.slice(1);store?.stop();store=null;FAM=null;loaded=false;if(dlg.open)dlg.close();
+  let h=location.hash.slice(1);store?.stop();store=null;FAM=null;loaded=false;if(dlg.open)dlg.close();
   RAW={};P={};LOG=[];open={};shown=new Set;ROOT=SEL=A=B='';Z=1;
-  const c=/^(demo|l-\w+|[a-z2-9]{22})$/.test(h)?h:'';$('home').hidden=!!c;$('app').hidden=!c;
+  PH={};asking=new Set;RO=false;gaps=false;const m=h.match(/^([A-Za-z0-9]{3,20})(?:-([a-z2-9]{6}|[a-z2-9]{10}))?$/),named=m&&h!=='demo',low=named?m[1].toLowerCase():'';let addr=h;
+  if(named){const had=ls('key:'+low)||'';let key=m[2]||had;if(m[2]&&had.length>m[2].length)key=had;addr=m[1]+(key?'-'+key:'');if(m[2]&&key!==had)ls('key:'+low,key);h=(famList().find(f=>f.c.toLowerCase()===low)||{}).c||m[1]}
+  const c=named||/^(demo|l-\w+|[a-z2-9]{22})$/.test(h)?h:'';$('home').hidden=!!c;$('app').hidden=!c;
   if(!c){document.title='वंशावळ';home();if(h)toast('ही लिंक पूर्ण नाही. पाठवणाऱ्याकडून पुन्हा घ्या.');return}
   FAM={c,kind:c==='demo'?'demo':c.startsWith('l-')?'local':'cloud'};ME=FAM.kind==='demo'?'d9':ls('me:'+c)||'';show('tree');
   $('wait').hidden=$('nb').hidden=false;$('nb').hidden=true;$('spin').hidden=false;$('ntext').textContent='झाड उघडत आहे…';$('share').textContent=FAM.kind==='demo'?'स्वतःचे बनवा':'शेअर';$('fname').textContent='';
-  const f=FAM,bad=e=>{if(f!==FAM)return;$('spin').hidden=true;$('nb').hidden=false;$('ntext').textContent=e==='net'?'इंटरनेट तपासा आणि पान पुन्हा उघडा.':'ही वंशावळ सापडली नाही. लिंक पूर्ण आहे का ते तपासा.'};
-  store=FAM.kind==='demo'?deviceStore('',demo()):FAM.kind==='local'?deviceStore(c):SHEET_URL?cloudStore(c):null;
+  const f=FAM,bad=e=>{if(f!==FAM)return;if(e==='key'&&named){ls('key:'+low,null);$('codef').hidden=false;$('code').value=''}$('spin').hidden=true;$('nb').hidden=false;$('ntext').textContent=e==='net'?'इंटरनेट तपासा आणि पान पुन्हा उघडा.':e==='key'?(addr.includes('-')?'हा कोड बरोबर नाही. पुन्हा तपासा.':'या वंशावळीसाठी कोड लागतो. तो परिवाराकडून मिळालेल्या लिंकच्या शेवटी असतो.'):'ही वंशावळ सापडली नाही. लिंक पूर्ण आहे का ते तपासा.'};
+  $('codef').hidden=true;$('codef').onsubmit=e=>{e.preventDefault();const v=$('code').value.trim().toLowerCase().replace(/^.*-/,'');if(!/^([a-z2-9]{6}|[a-z2-9]{10})$/.test(v))return toast('कोड 6 किंवा 10 अक्षरांचा असतो.');ls('key:'+low,null);location.hash=m[1]+'-'+v;if(location.hash==='#'+h)route()};
+  store=FAM.kind==='demo'?deviceStore('',demo()):FAM.kind==='local'?deviceStore(c):SHEET_URL?cloudStore(addr):null;
   if(!store)return bad('none');store.start(d=>f===FAM&&got(d),bad);
 }
 addEventListener('hashchange',route);
@@ -254,7 +314,7 @@ $('back').onclick=$('nb').onclick=()=>{location.hash=''};$('demo').onclick=()=>l
 function start(){sheet(`<h2>नवीन वंशावळ</h2><form id="nf"><label>तुमचे नाव<input id="nn" maxlength="60" autocomplete="off" required></label><label>आडनाव<input id="ns" maxlength="60" autocomplete="off" required></label><label>स्त्री की पुरुष<select id="ng"><option value="m">पुरुष</option><option value="f">स्त्री</option></select></label><p class="note">${SHEET_URL?'सुरू झाल्यावर शेअर करण्यासाठी एक खाजगी लिंक मिळेल.':'ही वंशावळ तुमच्या फोनमध्ये जतन होईल.'}</p><p id="ne" class="err" role="alert"></p><button class="go" id="nk">सुरू करा</button></form>`,{k:'new'});$('nn').focus();
   $('nf').onsubmit=async e=>{e.preventDefault();const n=$('nn').value.trim(),s=$('ns').value.trim();if(!n||!s)return;$('nk').disabled=true;$('nk').textContent='सुरू होत आहे…';const id=nid('p');try{await createFam(s+' परिवार',{[id]:{n,sn:s,g:$('ng').value,f:'',m:'',s:'',at:Date.now()}},id)}catch(x){$('nk').disabled=false;$('nk').textContent='सुरू करा';$('ne').textContent=x==='full'?'या फोनमध्ये जतन करता आले नाही.':'इंटरनेट तपासून पुन्हा करा.'}}}
 $('new').onclick=start;
-$('imp').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const d=JSON.parse(await f.text()),p={};for(const i in d.people)if(/^\w{1,40}$/.test(i)&&d.people[i]?.n)p[i]={...d.people[i],n:String(d.people[i].n).slice(0,80),g:d.people[i].g==='m'?'m':'f'};if(!Object.keys(p).length)throw 0;await createFam(String(d.name||'माझा परिवार').slice(0,60),p)}catch(x){toast('ही फाइल उघडता आली नाही.')}};
+$('imp').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const d=JSON.parse(await f.text()),p={};for(const i in d.people)if(/^\w{1,40}$/.test(i)&&d.people[i]?.n)p[i]={...d.people[i],n:String(d.people[i].n).slice(0,80),g:d.people[i].g==='m'?'m':'f'};if(!Object.keys(p).length)throw 0;const ph={};for(const i in d.photos||{})if(/^\w{1,40}$/.test(i)&&JPG.test(d.photos[i]))ph[i]=d.photos[i];await createFam(String(d.name||'माझा परिवार').slice(0,60),p,'',ph)}catch(x){toast('ही फाइल उघडता आली नाही.')}};
 function home(){const l=famList();$('mine').hidden=!l.length;$('fams').innerHTML=l.map((f,n)=>`<div><button type="button" data-o="${esc(f.c)}">${esc(f.name||'वंशावळ')}<small>${f.c.startsWith('l-')?'फक्त या फोनमध्ये':'लिंकने शेअर केलेली'}</small></button><button type="button" data-d="${n}">काढा</button></div>`).join('')}
 $('fams').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.o){location.hash=b.dataset.o;return}
   if(!b.dataset.c){b.dataset.c=1;b.textContent='नक्की?';const f=famList()[b.dataset.d];if(f.c.startsWith('l-'))toast('ही वंशावळ फक्त या फोनमध्ये आहे. काढली तर परत मिळणार नाही.');return}

@@ -17,7 +17,7 @@ Settings → Pages → Source: **Deploy from a branch** → Branch: **main**, fo
 
 कोड बदलला तर **Deploy → Manage deployments → Edit → New version** करा, म्हणजे पत्ता तोच राहतो.
 
-प्रत्येक वंशावळीला 22 अक्षरांची गुप्त लिंक मिळते. लिंक ज्याच्याकडे आहे तो झाड पाहू आणि बदलू शकतो.
+शेअर मध्ये लिंकचे नाव ठरवल्यावर दोन लिंक मिळतात: `#Jadhav-xxxxxx` फक्त पाहण्यासाठी आणि `#Jadhav-xxxxxxxxxx` बदलण्यासाठी. परवानगी Google Sheet च्या कोडमध्ये तपासली जाते.
 
 ## फाइल्स
 

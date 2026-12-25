@@ -17,7 +17,7 @@
 <link rel="preload" href="fonts/mukta-devanagari-700-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/mukta-devanagari-600-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/hind-devanagari-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=9">
+<link rel="stylesheet" href="style.css?v=10">
 </head>
 <body>
 <div id="home">
@@ -37,21 +37,21 @@
 </div>
 
 <div id="app" hidden>
-  <header><button id="back" type="button" aria-label="मुख्य पान"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h1 id="fname"></h1><button id="me" type="button">मी कोण?</button><button id="share" class="go" type="button">शेअर</button></header>
+  <header><button id="back" type="button" aria-label="मुख्य पान"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h1 id="fname"></h1><span id="rot">फक्त पाहण्यासाठी</span><button id="me" type="button">मी कोण?</button><button id="share" class="go" type="button">शेअर</button></header>
   <main>
     <section id="v-tree" aria-label="झाड"><div id="roots" role="group" aria-label="घराणे निवडा"></div><div id="wrap"><div id="size"><div id="tree"></div></div></div>
       <div id="hint" hidden></div>
       <div id="zoom"><button type="button" data-z="1.25" aria-label="मोठे करा">+</button><button type="button" data-z="0.8" aria-label="लहान करा">−</button><button type="button" class="w" data-z="fit">पूर्ण</button><button type="button" class="w" data-z="me">मी</button></div></section>
     <section id="v-kin" class="v" hidden aria-label="नाते"><div class="pad"><div id="pair"></div><div id="ans" aria-live="polite"></div><ol id="chain"></ol></div></section>
-    <section id="v-list" class="v" hidden aria-label="माणसे"><div class="pad"><div id="stats"></div><input id="q" type="search" placeholder="नाव किंवा गाव शोधा, जसे राहुल किंवा Rahul" aria-label="नाव किंवा गाव शोधा" autocomplete="off"><p id="cnt"></p><ul id="list" class="rows"></ul></div></section>
+    <section id="v-list" class="v" hidden aria-label="माणसे"><div class="pad"><div id="stats"></div><input id="q" type="search" placeholder="नाव किंवा गाव शोधा, जसे राहुल किंवा Rahul" aria-label="नाव किंवा गाव शोधा" autocomplete="off"><div id="tabs" class="seg"></div><div id="prog" hidden></div><p id="cnt"></p><ul id="list" class="rows"></ul></div></section>
     <section id="v-log" class="v" hidden aria-label="बदल"><div class="pad"><h2>कोणी काय बदलले</h2><p>चूक झाली तर “परत करा” दाबा. जुनी माहिती परत येईल.</p><ul id="logs" class="rows"></ul><div class="act"><button id="dl" type="button">प्रत डाउनलोड करा</button><button id="ren" type="button">परिवाराचे नाव बदला</button></div></div></section>
-    <div id="wait"><div id="spin" aria-hidden="true"></div><p id="ntext">झाड उघडत आहे…</p><button id="nb" type="button" hidden>मुख्य पानावर जा</button></div>
+    <div id="wait"><div id="spin" aria-hidden="true"></div><p id="ntext">झाड उघडत आहे…</p><form id="codef" hidden><label>लिंकमधला कोड<input id="code" autocomplete="off" autocapitalize="none" spellcheck="false"></label><button class="go">उघडा</button></form><button id="nb" type="button" hidden>मुख्य पानावर जा</button></div>
   </main>
   <nav aria-label="विभाग"><button type="button" data-v="tree"><svg viewBox="0 0 24 24"><path d="M12 8v5M5 17v-2q0-2 2-2h10q2 0 2 2v2"/><circle cx="12" cy="5" r="3"/><circle cx="5" cy="19" r="2"/><circle cx="19" cy="19" r="2"/></svg>झाड</button><button type="button" data-v="kin"><svg viewBox="0 0 24 24"><circle cx="6" cy="7" r="3.500"/><circle cx="18" cy="17" r="3.500"/><path d="M9.500 7H14q3 0 3 3t-3 2.500h-4q-3 0-3 2.500t3 2h4.500"/></svg>नाते</button><button type="button" data-v="list"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 20q1-6 7-6t7 6M16 4.500q4 .5 4 4t-3 4M18 15q3 1 4 5"/></svg>माणसे</button><button type="button" data-v="log"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 3-6.200M4 4v4h4M12 8v4l3 2"/></svg>बदल</button></nav>
 </div>
 <dialog id="dlg" aria-label="माहिती"><button id="x" type="button" aria-label="बंद करा">×</button><div id="body"></div></dialog>
 <div id="toast" role="status" hidden></div>
 <noscript>हे पान पाहण्यासाठी JavaScript सुरू करा.</noscript>
-<script src="config.js?v=9"></script><script src="translit.js?v=9"></script><script src="kin.js?v=9"></script><script src="app.js?v=9"></script>
+<script src="config.js?v=10"></script><script src="translit.js?v=10"></script><script src="kin.js?v=10"></script><script src="app.js?v=10"></script>
 </body>
 </html>

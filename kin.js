@@ -47,7 +47,9 @@ function rel(a,b){
 
 /* ---------- चेहरे ---------- */
 const old=p=>{const k=kids(p.id);return !k.length?0:k.some(c=>kids(c.id).length)?2:1};
+let PH={};
 function face(p,age=old(p)){
+  if(p.ph&&PH[p.ph])return `<span class="a ${p.late?'late':''}"><img src="${PH[p.ph]}" alt="" width="100%" height="100%"></span>`;
   const o=age>1,mid=age===1,c=i=>p.n.charCodeAt(i)||0,skin=['#c98a5e','#b97a50','#d79c70'][p.n.length%3],hair=o?'#e9e6df':'#2a1b16',bg=['#ffe3a3','#bfe3d2','#ffd0dc','#cfe0ff'][(c(0)+p.n.length)%4],cl=['#e4572e','#1c7c8c','#8e3b8a','#2f7d3b'][c(1)%4];
   let s=`<rect width="64" height="64" fill="${bg}"/>`;
   if(p.g==='f')s+=(o||mid?'':`<path d="M17 30q0-20 15-20t15 20v22H17z" fill="${hair}"/>`)+`<path d="M8 64q2-17 24-17t24 17z" fill="${cl}"/><path d="M27 40h10v10q-5 4-10 0z" fill="${skin}"/>`+(o?`<path d="M15 50V30Q15 9 32 9t17 21v20q-3-3-5-6V28H20v16q-2 3-5 6z" fill="${cl}"/>`:'')+`<ellipse cx="32" cy="31" rx="12" ry="14" fill="${skin}"/><path d="M19.500 31Q19 15 32 15t12.500 16Q42 21 32 20 22 21 19.500 31z" fill="${hair}"/>`+(mid?`<circle cx="32" cy="12" r="6" fill="${hair}"/>`:'')+`<circle cx="32" cy="25" r="1.700" fill="#c4122f"/><path d="M56 64Q50 48 38 49l-10 15z" fill="#ffd23f" opacity=".55"/>`;
