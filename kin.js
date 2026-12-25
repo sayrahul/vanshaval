@@ -3,7 +3,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 let RAW={},P={};
 /* ---------- नात्यांचे गणित ---------- */
 function build(){
-  P={};for(const id in RAW){const d=RAW[id];if(!d||d.del)continue;P[id]={...d,id,n:String(d.n||'?'),g:d.g==='m'?'m':'f'}}
+  RC_={};P={};for(const id in RAW){const d=RAW[id];if(!d||d.del)continue;P[id]={...d,id,n:String(d.n||'?'),g:d.g==='m'?'m':'f'}}
   for(const p of Object.values(P)){for(const k of ['f','m','s'])if(!P[p[k]]||p[k]===p.id)p[k]=''}
   for(const p of Object.values(P))if(p.s){const q=P[p.s];if(!q.s)q.s=p.id;else if(q.s!==p.id)p.s=''}
 }
@@ -12,39 +12,52 @@ const kids=id=>Object.values(P).filter(p=>p.f===id||p.m===id).sort(by);
 const sibs=p=>p.f||p.m?Object.values(P).filter(q=>q.id!==p.id&&(p.f&&q.f===p.f||p.m&&q.m===p.m)).sort(by):[];
 const full=p=>(p.late?'कै. ':'')+p.n+(p.sn?' '+p.sn:'');
 function up(id){const r={},q=[[id,[id]]];while(q.length){const [i,w]=q.shift();if(r[i])continue;r[i]=w;const p=P[i];if(p.f)q.push([p.f,[...w,p.f]]);if(p.m)q.push([p.m,[...w,p.m]])}return r}
-function blood(a,b){
-  if(a===b)return 'मी';
-  const x=up(a),y=up(b);let best=null;
-  for(const i in x)if(y[i]&&(!best||x[i].length+y[i].length<best.n))best={n:x[i].length+y[i].length,x:x[i],y:y[i]};
-  if(!best)return '';
-  const u=best.x.length-1,d=best.y.length-1,m=P[b].g==='m',me=P[a].g==='m',t=(i,j)=>m?i:j;
+/* वर जाणारे सगळे मार्ग. एकाच व्यक्तीशी दोन बाजूंनी नाते असू शकते, म्हणून एकच मार्ग पुरत नाही. */
+function paths(id){const o=[],q=[[id]];while(q.length&&o.length<300){const w=q.shift(),p=P[w[w.length-1]];o.push(w);if(w.length<9)for(const n of [p.f,p.m])if(n&&!w.includes(n))q.push([...w,n])}return o}
+function bname(x,y){
+  const u=x.length-1,d=y.length-1,a=x[0],b=y[0];if(!u&&!d)return 'मी';
+  const m=P[b].g==='m',me=P[a].g==='m',t=(i,j)=>m?i:j;
   const gu=[0,t('वडील','आई'),t('आजोबा','आजी'),t('पणजोबा','पणजी'),t('खापरपणजोबा','खापरपणजी')],gd=[0,t('मुलगा','मुलगी'),t('नातू','नात'),t('पणतू','पणती'),t('खापरपणतू','खापरपणती')];
   if(!d)return gu[u]||'पूर्वज';if(!u)return gd[d]||'वंशज';
-  const am=P[best.x[u-1]].g==='m',bm=P[best.y[d-1]].g==='m',pre=am?(bm?'चुलत ':'आते '):(bm?'मामे ':'मावस '),k=u-d;
+  const am=P[x[u-1]].g==='m',bm=P[y[d-1]].g==='m',pre=am?(bm?'चुलत ':'आते '):(bm?'मामे ':'मावस '),k=u-d;
   if(k===0)return (u===1?'':pre)+t('भाऊ','बहीण');
-  if(k===1){const dad=P[best.x[1]].g==='m';return (d===1?'':pre)+(dad?t('काका','आत्या'):t('मामा','मावशी'))}
+  if(k===1){const dad=P[x[1]].g==='m';return (d===1?'':pre)+(dad?t('काका','आत्या'):t('मामा','मावशी'))}
   if(k>1)return pre+(gu[k]||'पूर्वज');
-  const par=P[best.y[1]].g==='m';
+  const par=P[y[1]].g==='m';
   if(k===-1)return (u===1?'':pre)+(me&&par?t('पुतण्या','पुतणी'):t('भाचा','भाची'));
   return pre+(gd[-k]||'वंशज');
 }
+/* रक्ताची सगळी नाती, जवळचे आधी: [{t:नाते, w:मधली माणसे}] */
+function bloods(a,b){
+  const by={};for(const y of paths(b))(by[y[y.length-1]]??=[]).push(y);const o=[];
+  for(const x of paths(a))for(const y of by[x[x.length-1]]||[])if(!x.slice(0,-1).some(i=>y.includes(i)))o.push({t:bname(x,y),w:[...x,...y.slice(0,-1).reverse()]});
+  o.sort((p,q)=>p.w.length-q.w.length);return o.filter((r,i)=>o.findIndex(q=>q.t===r.t)===i);
+}
+const blood=(a,b)=>bloods(a,b)[0]?.t||'';
 const SP={'वडील':'आई','आई':'वडील','काका':'काकू','आत्या':'आतोबा','मामा':'मामी','मावशी':'काका','भाऊ':'वहिनी','बहीण':'भावजी','आजोबा':'आजी','आजी':'आजोबा','पणजोबा':'पणजी','पणजी':'पणजोबा','खापरपणजोबा':'खापरपणजी','खापरपणजी':'खापरपणजोबा','मुलगा':'सून','मुलगी':'जावई','नातू':'नातसून','नात':'नातजावई','पणतू':'पणतसून','पणती':'पणतजावई','पुतण्या':'पुतणसून','पुतणी':'पुतणजावई','भाचा':'भाचेसून','भाची':'भाचेजावई'};
 const wed=t=>{const w=t.split(' '),l=w.pop();return SP[l]?[...w,SP[l]].join(' '):'सोयरे'};
 const INL={f:{'वडील':'सासरे','आई':'सासू','भाऊ':'दीर','बहीण':'नणंद'},m:{'वडील':'सासरे','आई':'सासू','भाऊ':'मेहुणा','बहीण':'मेहुणी'}};
-function rel(a,b){
-  if(!P[a]||!P[b])return '';if(a===b)return 'मी';
-  const x=P[a],y=P[b];let t;
-  if(x.s===b)return y.g==='m'?'पती':'पत्नी';
-  if(t=blood(a,b))return t;
-  if(y.s&&(t=blood(a,y.s)))return wed(t);
+let RC_={};
+function rels(a,b){
+  if(!P[a]||!P[b])return [];const key=a+'|'+b;if(RC_[key])return RC_[key];
+  const x=P[a],y=P[b],o=[],put=(t,w)=>{if(t&&!o.some(r=>r.t===t))o.push({t,w})};
+  if(a===b)return [{t:'मी',w:[a]}];
+  if(x.s===b)put(y.g==='m'?'पती':'पत्नी',[a,b]);
+  for(const r of bloods(a,b))put(r.t,r.w);
+  if(y.s&&y.s!==a)for(const r of bloods(a,y.s)){const t=wed(r.t);if(t!=='सोयरे')put(t,[...r.w,b])}
   const il=t=>x.g==='f'?t.replace('वहिनी','जाऊ').replace('भाऊ','दीर').replace('बहीण','नणंद'):t.replace('भाऊ','मेहुणा').replace('बहीण','मेहुणी'),down=/मुलगा|मुलगी|नातू|नात|पणतू|पणती|पुतण्या|पुतणी|भाचा|भाची/;
-  if(x.s){const side=(x.g==='f'?'पती':'पत्नी')+(y.g==='f'?'ची ':'चे ');
-    if(t=blood(x.s,b))return INL[x.g][t]||(t==='आजोबा'?'आजेसासरे':t==='आजी'?'आजेसासू':t==='काका'?'चुलत सासरे':down.test(t)?t:il(t)!==t?il(t):side+t);
-    if(y.s&&(t=blood(x.s,y.s))){if(t==='भाऊ'&&x.g==='f')return 'जाऊ';if(t==='काका')return 'चुलत सासू';const z=wed(t);return down.test(t)?z:x.g==='f'&&il(z)!==z?il(z):side+z}}
-  for(const c of kids(a))if(c.s&&(P[c.s].f===b||P[c.s].m===b))return y.g==='m'?'व्याही':'विहीण';
-  return 'सोयरे';
+  if(x.s&&x.s!==b){const side=(x.g==='f'?'पती':'पत्नी')+(y.g==='f'?'ची ':'चे ');
+    for(const {t,w} of bloods(x.s,b))put(INL[x.g][t]||(t==='आजोबा'?'आजेसासरे':t==='आजी'?'आजेसासू':t==='काका'?'चुलत सासरे':down.test(t)?t:il(t)!==t?il(t):side+t),[a,...w]);
+    if(y.s&&y.s!==a)for(const {t,w} of bloods(x.s,y.s)){const z=wed(t);
+      put(INL[x.g][z]&&/वडील|आई/.test(z)?INL[x.g][z]:t==='भाऊ'?(x.g==='f'?'जाऊ':'मेहुण्याची पत्नी'):t==='बहीण'?(x.g==='f'?'नणंदेचे पती':'साडू'):t==='काका'?'चुलत सासू':z==='सोयरे'?'':down.test(t)?z:x.g==='f'&&il(z)!==z?il(z):side+z,[a,...w,b])}}
+  for(const z of sibs(x))if(z.s&&z.s!==b&&(P[z.s].f===b||P[z.s].m===b))put((z.g==='f'?'बहिणी':'भावा')+(y.g==='m'?'चे सासरे':'ची सासू'),[a,x.f&&z.f===x.f?x.f:x.m,z.id,z.s,b]);
+  for(const c of kids(a))if(c.s&&(P[c.s].f===b||P[c.s].m===b))put(y.g==='m'?'व्याही':'विहीण',[a,c.id,c.s,b]);
+  if(!o.length)o.push({t:'सोयरे',w:way(a,b)});
+  return RC_[key]=o.slice(0,4);
 }
-
+const rel=(a,b)=>rels(a,b)[0]?.t||'';
+/* झाडावरच्या त्या जागेनुसार नाते: वडिलांकडून आलेले, की जोडीदारामुळे झालेले */
+function relAt(a,b,via){if(via&&a!==b&&P[a]?.s!==b&&P[a]&&via!==a){const t=blood(a,via);if(t){const z=wed(t);if(z!=='सोयरे')return z}}return rel(a,b)}
 /* ---------- चेहरे ---------- */
 const old=p=>{const k=kids(p.id);return !k.length?0:k.some(c=>kids(c.id).length)?2:1};
 let PH={};
