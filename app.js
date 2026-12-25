@@ -99,7 +99,7 @@ $('zoom').onclick=e=>{const z=e.target.closest('button')?.dataset.z,w=$('wrap');
 function drawKin(){if(!P[A])A=P[ME]?ME:Object.keys(P)[0]||'';if(!P[B]||B===A)B=P[SEL]&&SEL!==A?SEL:(Object.values(P).filter(p=>p.id!==A).sort((x,y)=>way(A,y.id).length-way(A,x.id).length)[0]?.id||'');
   if(!B){$('pair').innerHTML='';$('ans').textContent='नाते पाहण्यासाठी आणखी एक नाव जोडा.';$('chain').innerHTML='';return}
   const c=(i,t,k)=>`<button type="button" data-k="${k}">${face(P[i])}<b>${esc(P[i].n)}</b><small>${t}</small></button>`,w=way(A,B);
-  $('pair').innerHTML=c(A,P[B].g==='f'?'यांच्या':'यांचे',0)+'<button type="button" data-k="2" aria-label="अदलाबदल करा">⇄</button>'+c(B,'कोण?',1);
+  $('pair').innerHTML=c(A,P[B].g==='f'?'यांच्या':'यांचे',0)+'<button type="button" data-k="2" aria-label="अदलाबदल करा"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 8h15l-4-4M20 16H5l4 4"/></svg></button>'+c(B,'कोण?',1);
   $('ans').innerHTML=w.length?`${esc(P[B].n)} ${P[B].g==='f'?'या':'हे'} ${esc(of(P[A],P[B].g))}<b>${esc(rel(A,B))}</b>`:'या दोघांमधला दुवा अजून झाडावर नाही.';
   $('chain').innerHTML=w.length>2?w.map((i,n)=>`<li>${face(P[i])}<div><b>${esc(full(P[i]))}</b>${n?`<small>${esc(of(P[w[n-1]],P[i].g)+step(w[n-1],i))}</small>`:''}</div></li>`).join(''):''}
 $('pair').onclick=e=>{const k=e.target.closest('button')?.dataset.k;if(k==='2'){[A,B]=[B,A];drawKin()}else if(k)choose('कोण निवडायचे?',i=>{k==='0'?A=i:B=i;if(A===B)k==='0'?B='':A='';drawKin()})};
