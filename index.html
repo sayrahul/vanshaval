@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>वंशावळ</title>
+<meta name="description" content="तुमच्या परिवाराची वंशावळ बनवा. सगळे मिळून नावे जोडा, बदला आणि कोण कोणाचे काय लागते ते पहा.">
+<meta property="og:title" content="वंशावळ: तुमच्या परिवाराचे झाड">
+<meta property="og:description" content="सगळे मिळून नावे जोडा आणि कोण कोणाचे काय लागते ते पहा.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://sayrahul.github.io/vanshaval/og.png">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0f3d33">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;500;700;800&family=Hind:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="home">
+  <section class="hero">
+    <div class="copy">
+      <p class="brand"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22V9M12 15 6 10M12 13l6-4"/><circle cx="12" cy="6" r="3.500"/><circle cx="5" cy="9" r="2.500"/><circle cx="19" cy="8" r="2.500"/></svg>वंशावळ</p>
+      <h1>तुमच्या परिवाराचे झाड, सगळ्यांनी मिळून वाढवलेले</h1>
+      <p>आजोबांपासून नातवंडांपर्यंत सगळ्यांची नावे एका जागी. कोणावरही टॅप करा आणि ते तुमचे कोण लागतात ते लगेच पहा.</p>
+      <div class="cta"><button class="go" id="new" type="button">नवीन वंशावळ सुरू करा</button><button id="demo" type="button">नमुना पहा</button></div>
+    </div>
+    <div id="banyan"></div>
+  </section>
+  <section id="mine" class="wrap" hidden><h2>माझ्या वंशावळी</h2><div id="fams"></div></section>
+  <section class="wrap how"><h2>तीन पायऱ्यांत सुरुवात</h2>
+    <ol><li><div id="h1"></div><h3>स्वतःपासून सुरू करा</h3><p>तुमचे नाव लिहा, मग आई, वडील, भावंडे आणि मुले जोडा.</p></li><li><div id="h2"></div><h3 id="h2t">परिवाराला लिंक पाठवा</h3><p id="h2p">लिंक असलेला प्रत्येकजण आपल्या घरातील नावे जोडू आणि दुरुस्त करू शकतो.</p></li><li><div id="h3"></div><h3>नाती शोधा</h3><p>कोणतीही दोन नावे निवडा. चुलत, मामे, आते: नेमके नाते आणि मधला दुवा दिसतो.</p></li></ol></section>
+  <section class="safe"><div class="wrap"><h2>परिवाराची माहिती परिवारापुरती</h2><p>वंशावळी कुठेही सार्वजनिक यादीत दिसत नाहीत. मात्र लिंक ज्याच्याकडे आहे तो ती पाहू आणि बदलू शकतो, म्हणून ती फक्त परिवारात पाठवा. फोन नंबर, आधार किंवा जन्मतारीख लिहू नका.</p><p><label class="file">जुन्या प्रतीची फाइल उघडा<input id="imp" type="file" accept=".json,application/json"></label></p></div></section>
+</div>
+
+<div id="app" hidden>
+  <header><button id="back" type="button" aria-label="मुख्य पान"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h1 id="fname"></h1><button id="me" type="button">मी कोण?</button><button id="share" class="go" type="button">शेअर</button></header>
+  <main>
+    <section id="v-tree" aria-label="झाड"><div id="roots" role="group" aria-label="घराणे निवडा"></div><div id="wrap"><div id="size"><div id="tree"></div></div></div>
+      <div id="hint" hidden></div>
+      <div id="zoom"><button type="button" data-z="1.25" aria-label="मोठे करा">+</button><button type="button" data-z="0.8" aria-label="लहान करा">−</button><button type="button" class="w" data-z="fit">पूर्ण</button><button type="button" class="w" data-z="me">मी</button></div></section>
+    <section id="v-kin" class="v" hidden aria-label="नाते"><div class="pad"><div id="pair"></div><div id="ans" aria-live="polite"></div><ol id="chain"></ol></div></section>
+    <section id="v-list" class="v" hidden aria-label="माणसे"><div class="pad"><div id="stats"></div><input id="q" type="search" placeholder="नाव, आडनाव किंवा गाव शोधा" aria-label="शोधा"><p id="cnt"></p><ul id="list" class="rows"></ul></div></section>
+    <section id="v-log" class="v" hidden aria-label="बदल"><div class="pad"><h2>कोणी काय बदलले</h2><p>चूक झाली तर “परत करा” दाबा. जुनी माहिती परत येईल.</p><ul id="logs" class="rows"></ul><div class="act"><button id="dl" type="button">प्रत डाउनलोड करा</button><button id="ren" type="button">परिवाराचे नाव बदला</button></div></div></section>
+    <div id="wait"><div id="spin" aria-hidden="true"></div><p id="ntext">झाड उघडत आहे…</p><button id="nb" type="button" hidden>मुख्य पानावर जा</button></div>
+  </main>
+  <nav aria-label="विभाग"><button type="button" data-v="tree"><svg viewBox="0 0 24 24"><path d="M12 8v5M5 17v-2q0-2 2-2h10q2 0 2 2v2"/><circle cx="12" cy="5" r="3"/><circle cx="5" cy="19" r="2"/><circle cx="19" cy="19" r="2"/></svg>झाड</button><button type="button" data-v="kin"><svg viewBox="0 0 24 24"><circle cx="6" cy="7" r="3.500"/><circle cx="18" cy="17" r="3.500"/><path d="M9.500 7H14q3 0 3 3t-3 2.500h-4q-3 0-3 2.500t3 2h4.500"/></svg>नाते</button><button type="button" data-v="list"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 20q1-6 7-6t7 6M16 4.500q4 .5 4 4t-3 4M18 15q3 1 4 5"/></svg>माणसे</button><button type="button" data-v="log"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 3-6.200M4 4v4h4M12 8v4l3 2"/></svg>बदल</button></nav>
+</div>
+<dialog id="dlg" aria-label="माहिती"><button id="x" type="button" aria-label="बंद करा">×</button><div id="body"></div></dialog>
+<div id="toast" role="status" hidden></div>
+<noscript>हे पान पाहण्यासाठी JavaScript सुरू करा.</noscript>
+<script src="config.js"></script><script src="kin.js"></script><script src="app.js"></script>
+</body>
+</html>

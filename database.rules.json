@@ -1,0 +1,21 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "families": {
+      "$c": {
+        ".read": "$c.length == 22",
+        ".write": "$c.length == 22 && newData.exists()",
+        "meta": { ".validate": "newData.child('name').isString() && newData.child('name').val().length <= 80" },
+        "people": {
+          "$p": {
+            ".validate": "$p.length <= 40 && newData.child('n').isString() && newData.child('n').val().length <= 80 && newData.child('g').val().matches(/^[mf]$/)",
+            "note": { ".validate": "newData.isString() && newData.val().length <= 400" }
+          }
+        },
+        "log": { "$l": { ".validate": "$l.length <= 40 && newData.child('t').isString() && newData.child('t').val().length <= 300" } },
+        "$other": { ".validate": false }
+      }
+    }
+  }
+}
