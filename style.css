@@ -62,7 +62,7 @@ main{position:relative;overflow:hidden;background:var(--bg)}
 #size{position:relative;margin:auto}#tree{position:absolute;left:0;top:0;transform-origin:0 0}#tree>svg{position:absolute;left:0;top:0;overflow:visible;stroke-width:4}
 .bg{position:absolute;height:122px;background:var(--card);border-radius:24px;box-shadow:var(--shade);border-bottom:5px solid var(--c)}
 .p{position:absolute;width:100px;height:117px;padding:7px 4px 0;background:none;display:grid;justify-items:center;align-content:start;line-height:1.25;font-weight:400;border-radius:22px}
-.p b,.p i{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.p b{font-size:15.500px;margin-top:1px}.p i{font-style:normal;font-size:13.500px;color:var(--sub);padding:0 6px;border-radius:8px}
+.p b,.p i{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.p b{font-size:15.500px;line-height:1.35}.p i{font-style:normal;font-size:13.500px;line-height:1.6;color:var(--sub);padding:0 6px;border-radius:8px}
 .p.me .a,.p.sel .a{box-shadow:0 0 0 4px var(--hot)}.p.me i,.p.sel i{background:var(--hot);color:var(--onhot);font-weight:600}
 .pop{animation:pop .35s backwards}
 .t{position:absolute;width:60px;min-height:32px;padding:0;font-size:15px;border-radius:16px;background:var(--c);color:#fff}.t::after{content:"";position:absolute;inset:-7px}
