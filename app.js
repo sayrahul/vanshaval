@@ -16,21 +16,22 @@ function deviceStore(key,data){
   return {start(f){fn=f;f(d)},stop(){fn=null},async log(){return d.log||{}},
     async write(ops){let n=d;for(const o of ops)n=put(n,o.path,o.data,o.op==='update');if(key&&ls('fam:'+key,JSON.stringify(n))===false)throw 'full';d=n;fn?.(d)}};
 }
-/* Firebase Realtime Database, REST आणि EventSource ने */
+/* Google Sheet, Apps Script web app मार्फत. text/plain मुळे CORS ची अडचण येत नाही. */
+async function sheetCall(q){const r=await fetch(SHEET_URL,{method:'POST',body:JSON.stringify(q)});if(!r.ok)throw 'net';const d=await r.json().catch(()=>{throw 'net'});if(d.err)throw d.err;return d}
 function cloudStore(c){
-  const u=(p='',q='')=>FIREBASE_URL.replace(/\/+$/,'')+'/families/'+c+(p&&'/'+p)+'.json'+q;let es,d={},fn;
-  const req=async(p,o,q)=>{const r=await fetch(u(p,q),o);if(!r.ok)throw r.status;return r.json()};
-  return {async start(f,bad){fn=f;let m;try{m=await req('meta')}catch(e){return bad(e===401||e===403?'none':'net')}if(!m)return bad('none');d.meta=m;
-      es=new EventSource(u('people'));const on=mg=>e=>{const x=js(e.data);if(!x)return;d={...d,people:x.path==='/'&&mg?{...d.people,...x.data}:x.path==='/'?x.data||{}:put(d.people||{},x.path,x.data,mg)};fn?.(d)};
-      es.addEventListener('put',on(false));es.addEventListener('patch',on(true))},
-    stop(){es?.close();fn=null},log:async()=>await req('log',{},'?orderBy=%22$key%22&limitToLast=100')||{},
-    async write(ops){for(const o of ops){await req(o.path,{method:o.data===null?'DELETE':o.op==='update'?'PATCH':'PUT',body:o.data===null?undefined:JSON.stringify(o.data)},'');if(o.path==='meta'){d.meta=o.data;fn?.(d)}}}};
+  let d=null,rev=0,fn,timer,busy=0;
+  const pull=async()=>{const x=await sheetCall({a:'get',c,rev});if(x.same||busy||x.rev<rev)return;rev=x.rev;d={meta:x.meta,people:x.people};fn?.(d)};
+  const wake=()=>{if(!document.hidden&&fn&&d)pull().catch(()=>{})};
+  return {start(f,bad){fn=f;pull().then(()=>{timer=setInterval(wake,20000);document.addEventListener('visibilitychange',wake)},e=>bad(e==='none'?'none':'net'))},
+    stop(){fn=null;clearInterval(timer);document.removeEventListener('visibilitychange',wake)},log:async()=>(await sheetCall({a:'log',c})).log,
+    async write(ops){busy++;let x;try{x=await sheetCall({a:'write',c,ops})}finally{busy--}
+      if(x.rev===rev+1){for(const o of ops)if(!o.path.startsWith('log/'))d=put(d,o.path,o.data,o.op==='update');rev=x.rev;fn?.(d)}else await pull().catch(()=>{})}};
 }
 const famList=()=>js(ls('fams'),[]);
 const remember=(c,name)=>{const l=famList().filter(f=>f.c!==c);l.unshift({c,name});ls('fams',JSON.stringify(l.slice(0,30)))};
 async function createFam(name,people,me){
   const d={meta:{name,at:Date.now()},people};let c;
-  if(FIREBASE_URL){c=secret();const r=await fetch(FIREBASE_URL.replace(/\/+$/,'')+'/families/'+c+'.json',{method:'PUT',body:JSON.stringify(d)});if(!r.ok)throw r.status}
+  if(SHEET_URL){c=secret();await sheetCall({a:'create',c,...d})}
   else{c='l-'+nid('');if(ls('fam:'+c,JSON.stringify(d))===false)throw 'full'}
   if(me)ls('me:'+c,me);remember(c,name);location.hash=c;
 }
@@ -99,9 +100,9 @@ $('zoom').onclick=e=>{const z=e.target.closest('button')?.dataset.z,w=$('wrap');
 function drawKin(){if(!P[A])A=P[ME]?ME:Object.keys(P)[0]||'';if(!P[B]||B===A)B=P[SEL]&&SEL!==A?SEL:(Object.values(P).filter(p=>p.id!==A).sort((x,y)=>way(A,y.id).length-way(A,x.id).length)[0]?.id||'');
   if(!B){$('pair').innerHTML='';$('ans').textContent='नाते पाहण्यासाठी आणखी एक नाव जोडा.';$('chain').innerHTML='';return}
   const c=(i,t,k)=>`<button type="button" data-k="${k}">${face(P[i])}<b>${esc(P[i].n)}</b><small>${t}</small></button>`,w=way(A,B);
-  $('pair').innerHTML=c(A,P[B].g==='f'?'यांच्या':'यांचे',0)+'<button type="button" data-k="2" aria-label="अदलाबदल करा"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 8h15l-4-4M20 16H5l4 4"/></svg></button>'+c(B,'कोण?',1);
-  $('ans').innerHTML=w.length?`${esc(P[B].n)} ${P[B].g==='f'?'या':'हे'} ${esc(of(P[A],P[B].g))}<b>${esc(rel(A,B))}</b>`:'या दोघांमधला दुवा अजून झाडावर नाही.';
-  $('chain').innerHTML=w.length>2?w.map((i,n)=>`<li>${face(P[i])}<div><b>${esc(full(P[i]))}</b>${n?`<small>${esc(of(P[w[n-1]],P[i].g)+step(w[n-1],i))}</small>`:''}</div></li>`).join(''):''}
+  $('pair').innerHTML=c(A,yan(P[B].g,rel(A,B)),0)+'<button type="button" data-k="2" aria-label="अदलाबदल करा"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 8h15l-4-4M20 16H5l4 4"/></svg></button>'+c(B,'कोण?',1);
+  $('ans').innerHTML=w.length?`${esc(P[B].n)} ${YM.test(rel(A,B))?'हा':YF.test(rel(A,B))?'ही':P[B].g==='f'?'या':'हे'} ${esc(P[A].n+' '+yan(P[B].g,rel(A,B)))}<b>${esc(rel(A,B))}</b>`:'या दोघांमधला दुवा अजून झाडावर नाही.';
+  $('chain').innerHTML=w.length>2?w.map((i,n)=>`<li>${face(P[i])}<div><b>${esc(full(P[i]))}</b>${n?`<small>${esc(of(P[w[n-1]],P[i].g,step(w[n-1],i)))}</small>`:''}</div></li>`).join(''):''}
 $('pair').onclick=e=>{const k=e.target.closest('button')?.dataset.k;if(k==='2'){[A,B]=[B,A];drawKin()}else if(k)choose('कोण निवडायचे?',i=>{k==='0'?A=i:B=i;if(A===B)k==='0'?B='':A='';drawKin()})};
 const row=p=>`<li><button type="button" class="r" data-i="${esc(p.id)}">${face(p)}<span class="x"><b>${esc(full(p))}</b><small>${esc([p.alt,p.now||p.vil].filter(Boolean).join(', '))}</small></span><em>${esc(rel(ME,p.id))}</em></button></li>`;
 const find=q=>{q=q.trim().toLowerCase();return Object.values(P).filter(p=>!q||q.split(/\s+/).every(w=>[p.n,p.sn,p.alt,p.mh,p.vil,p.now,P[p.f]?.n].join(' ').toLowerCase().includes(w))).sort((a,b)=>a.n.localeCompare(b.n,'mr'))};
@@ -148,7 +149,7 @@ const I=(id,l,v,x='')=>`<label>${l}<input id="${id}" value="${esc(v)}" maxlength
 const pick=(id,l,v,g,no)=>`<label>${l}<select id="${id}"><option value="">माहीत नाही किंवा नाही</option>${Object.values(P).filter(p=>p.g===g&&p.id!==no).sort((a,b)=>a.n.localeCompare(b.n,'mr')).map(p=>`<option value="${esc(p.id)}" ${p.id===v?'selected':''}>${esc(full(p)+(P[p.f]?' ('+P[p.f].n+')':''))}</option>`).join('')}</select></label>`;
 function form(c){const e=c.k==='e',o=P[c.i],p=e?o:{},g=e?p.g:c.n==='sp'?(o.g==='m'?'f':'m'):/son|bro|dad/.test(c.n)?'m':'f';
   const sn=e?p.sn:c.n==='mom'||c.n==='dad'?(o.g==='f'&&o.s?o.mh:o.sn):/bro|sis/.test(c.n)?(o.g==='f'&&o.s?o.mh:o.sn):c.n==='sp'?(o.g==='m'?o.sn:''):o.g==='m'?o.sn:P[o.s]?.sn||o.sn;
-  sheet(`<h2>${esc(e?p.n+' यांची माहिती':of(o,g)+(c.n==='sp'?(g==='m'?'पती':'पत्नी'):RT[c.n]))}</h2><form id="form">${I('fn','नाव',p.n||'','required')}<div class="two">${I('fsn','आडनाव',sn||'')}${I('falt','घरचे किंवा दुसरे नाव',p.alt||'')}</div>
+  sheet(`<h2>${esc(e?p.n+' यांची माहिती':of(o,g,c.n==='sp'?(g==='m'?'पती':'पत्नी'):RT[c.n]))}</h2><form id="form">${I('fn','नाव',p.n||'','required')}<div class="two">${I('fsn','आडनाव',sn||'')}${I('falt','घरचे किंवा दुसरे नाव',p.alt||'')}</div>
   ${e?`<label>स्त्री की पुरुष<select id="fg"><option value="m">पुरुष</option><option value="f" ${g==='f'?'selected':''}>स्त्री</option></select></label>`:''}
   <label class="c"><input type="checkbox" id="flate" ${p.late?'checked':''}>आता हयात नाहीत (कै.)</label>
   <details ${e?'open':''}><summary>गाव आणि इतर माहिती</summary>${g==='f'?I('fmh','माहेरचे आडनाव',p.mh||''):''}
@@ -171,17 +172,17 @@ async function submit(ev){ev.preventDefault();const c=cur,v=k=>$(k)?.value.trim(
     if(!Object.keys(u).length&&!ch.length)return dlg.close();
     if(Object.keys(u).length)ch.unshift({id:o.id,up:u});t=o.n+' यांची माहिती बदलली';
   }else{
-    id=nid('p');const n=c.n;Object.assign(d,{f:'',m:'',s:'',at:Date.now(),g:n==='sp'?(o.g==='m'?'f':'m'):/son|bro|dad/.test(n)?'m':'f'});
+    id=c.nid||(c.nid=nid('p'));const n=c.n;Object.assign(d,{f:'',m:'',s:'',at:Date.now(),g:n==='sp'?(o.g==='m'?'f':'m'):/son|bro|dad/.test(n)?'m':'f'});
     if(n==='son'||n==='dau'){d[o.g==='m'?'f':'m']=o.id;if(o.s)d[o.g==='m'?'m':'f']=o.s}
     if(n==='bro'||n==='sis'){d.f=o.f;d.m=o.m}
     if(n==='sp'){if(o.s)return err('जोडीदार आधीच जोडलेला आहे.');d.s=o.id;ch.push({id:o.id,up:{s:id}});const k=o.g==='m'?'m':'f';for(const x of kids(o.id))if(!x[k])ch.push({id:x.id,up:{[k]:id}})}
     if(n==='dad'||n==='mom'){const k=n==='dad'?'f':'m',q=P[o[k==='f'?'m':'f']];if(o[k])return err('हे नाव आधीच जोडलेले आहे.');ch.push({id:o.id,up:{[k]:id}});
       if(q&&!q.s){d.s=q.id;ch.push({id:q.id,up:{s:id}});for(const x of kids(q.id))if(x.id!==o.id&&!x[k])ch.push({id:x.id,up:{[k]:id}})}}
-    t=d.n+' यांचे नाव जोडले ('+of(o,d.g)+(n==='sp'?(d.g==='m'?'पती':'पत्नी'):RT[n])+')';
+    t=d.n+' यांचे नाव जोडले ('+of(o,d.g,n==='sp'?(d.g==='m'?'पती':'पत्नी'):RT[n])+')';
     ch.unshift({id,set:d});
   }
-  $('ok').disabled=true;err('');
-  if(await save(ch,t)){const i=id||c.i;dirty=false;dlg.close();draw();const v0=view;if(P[i]&&v0==='tree')goTo(i)}else if($('ok')){$('ok').disabled=false;err('जतन झाले नाही. पुन्हा प्रयत्न करा.')}
+  const label=$('ok').textContent;$('ok').disabled=true;$('ok').textContent='जतन होत आहे…';err('');
+  if(await save(ch,t)){const i=id||c.i;dirty=false;dlg.close();draw();const v0=view;if(P[i]&&v0==='tree')goTo(i)}else if($('ok')){$('ok').disabled=false;$('ok').textContent=label;err('जतन झाले नाही. पुन्हा प्रयत्न करा.')}
 }
 bd.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||!cur)return;const {a,i,n}=b.dataset,c=cur;
   if(i){if(c.k==='w'){dlg.close();c.cb(i)}else person(i);return}
@@ -201,7 +202,7 @@ const shareText=()=>META.name+' यांची वंशावळ. तुमच
 $('share').onclick=()=>{
   if(FAM.kind==='demo')return start();
   sheet(FAM.kind==='cloud'?`<h2>परिवाराला पाठवा</h2><p>ही लिंक असलेला प्रत्येकजण झाड पाहू आणि बदलू शकतो.</p><input id="lk" readonly value="${esc(location.href)}" aria-label="लिंक"><div class="act"><button type="button" class="go" data-a="cp">लिंक कॉपी करा</button><a class="wa" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(shareText()+' '+location.href)}">WhatsApp</a></div>${navigator.share?'<button type="button" data-a="ns" class="plain">दुसरीकडे पाठवा</button>':''}`
-  :FIREBASE_URL?`<h2>परिवाराला पाठवा</h2><p>ही वंशावळ सध्या फक्त या फोनमध्ये आहे. लिंक बनवली की सगळे मिळून बदल करू शकतील.</p><button type="button" class="go" data-a="upc">शेअर करण्याची लिंक बनवा</button>`
+  :SHEET_URL?`<h2>परिवाराला पाठवा</h2><p>ही वंशावळ सध्या फक्त या फोनमध्ये आहे. लिंक बनवली की सगळे मिळून बदल करू शकतील.</p><button type="button" class="go" data-a="upc">शेअर करण्याची लिंक बनवा</button>`
   :`<h2>ही वंशावळ या फोनमध्ये आहे</h2><p>लिंकने शेअर करण्याची सोय अजून सुरू झालेली नाही. तोपर्यंत प्रतीची फाइल पाठवा. समोरची व्यक्ती मुख्य पानावर ती उघडू शकते.</p><button type="button" class="go" data-a="bk">प्रत डाउनलोड करा</button>`,{k:'s'})};
 
 /* ---------- उघडणे ---------- */
@@ -220,13 +221,13 @@ function route(){
   FAM={c,kind:c==='demo'?'demo':c.startsWith('l-')?'local':'cloud'};ME=FAM.kind==='demo'?'d9':ls('me:'+c)||'';show('tree');
   $('wait').hidden=$('nb').hidden=false;$('nb').hidden=true;$('spin').hidden=false;$('ntext').textContent='झाड उघडत आहे…';$('share').textContent=FAM.kind==='demo'?'स्वतःचे बनवा':'शेअर';$('fname').textContent='';
   const f=FAM,bad=e=>{if(f!==FAM)return;$('spin').hidden=true;$('nb').hidden=false;$('ntext').textContent=e==='net'?'इंटरनेट तपासा आणि पान पुन्हा उघडा.':'ही वंशावळ सापडली नाही. लिंक पूर्ण आहे का ते तपासा.'};
-  store=FAM.kind==='demo'?deviceStore('',demo()):FAM.kind==='local'?deviceStore(c):FIREBASE_URL?cloudStore(c):null;
+  store=FAM.kind==='demo'?deviceStore('',demo()):FAM.kind==='local'?deviceStore(c):SHEET_URL?cloudStore(c):null;
   if(!store)return bad('none');store.start(d=>f===FAM&&got(d),bad);
 }
 addEventListener('hashchange',route);
 $('back').onclick=$('nb').onclick=()=>{location.hash=''};$('demo').onclick=()=>location.hash='demo';
-function start(){sheet(`<h2>नवीन वंशावळ</h2><form id="nf"><label>तुमचे नाव<input id="nn" maxlength="60" autocomplete="off" required></label><label>आडनाव<input id="ns" maxlength="60" autocomplete="off" required></label><label>स्त्री की पुरुष<select id="ng"><option value="m">पुरुष</option><option value="f">स्त्री</option></select></label><p class="note">${FIREBASE_URL?'सुरू झाल्यावर शेअर करण्यासाठी एक खाजगी लिंक मिळेल.':'ही वंशावळ तुमच्या फोनमध्ये जतन होईल.'}</p><p id="ne" class="err" role="alert"></p><button class="go" id="nk">सुरू करा</button></form>`,{k:'new'});$('nn').focus();
-  $('nf').onsubmit=async e=>{e.preventDefault();const n=$('nn').value.trim(),s=$('ns').value.trim();if(!n||!s)return;$('nk').disabled=true;const id=nid('p');try{await createFam(s+' परिवार',{[id]:{n,sn:s,g:$('ng').value,f:'',m:'',s:'',at:Date.now()}},id)}catch(x){$('nk').disabled=false;$('ne').textContent=x==='full'?'या फोनमध्ये जतन करता आले नाही.':'इंटरनेट तपासून पुन्हा करा.'}}}
+function start(){sheet(`<h2>नवीन वंशावळ</h2><form id="nf"><label>तुमचे नाव<input id="nn" maxlength="60" autocomplete="off" required></label><label>आडनाव<input id="ns" maxlength="60" autocomplete="off" required></label><label>स्त्री की पुरुष<select id="ng"><option value="m">पुरुष</option><option value="f">स्त्री</option></select></label><p class="note">${SHEET_URL?'सुरू झाल्यावर शेअर करण्यासाठी एक खाजगी लिंक मिळेल.':'ही वंशावळ तुमच्या फोनमध्ये जतन होईल.'}</p><p id="ne" class="err" role="alert"></p><button class="go" id="nk">सुरू करा</button></form>`,{k:'new'});$('nn').focus();
+  $('nf').onsubmit=async e=>{e.preventDefault();const n=$('nn').value.trim(),s=$('ns').value.trim();if(!n||!s)return;$('nk').disabled=true;$('nk').textContent='सुरू होत आहे…';const id=nid('p');try{await createFam(s+' परिवार',{[id]:{n,sn:s,g:$('ng').value,f:'',m:'',s:'',at:Date.now()}},id)}catch(x){$('nk').disabled=false;$('nk').textContent='सुरू करा';$('ne').textContent=x==='full'?'या फोनमध्ये जतन करता आले नाही.':'इंटरनेट तपासून पुन्हा करा.'}}}
 $('new').onclick=start;
 $('imp').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const d=JSON.parse(await f.text()),p={};for(const i in d.people)if(/^\w{1,40}$/.test(i)&&d.people[i]?.n)p[i]={...d.people[i],n:String(d.people[i].n).slice(0,80),g:d.people[i].g==='m'?'m':'f'};if(!Object.keys(p).length)throw 0;await createFam(String(d.name||'माझा परिवार').slice(0,60),p)}catch(x){toast('ही फाइल उघडता आली नाही.')}};
 function home(){const l=famList();$('mine').hidden=!l.length;$('fams').innerHTML=l.map((f,n)=>`<div><button type="button" data-o="${esc(f.c)}">${esc(f.name||'वंशावळ')}<small>${f.c.startsWith('l-')?'फक्त या फोनमध्ये':'लिंकने शेअर केलेली'}</small></button><button type="button" data-d="${n}">काढा</button></div>`).join('')}
@@ -248,5 +249,5 @@ function demo(){const p={},a=(i,n,g,f='',m='',s='',x={})=>p[i]={n,sn:'सान�
   F.map((f,i)=>`<button type="button" class="hf ${f[3]==='मी'?'on':''}" style="left:${f[4]}%;top:${f[5]}%;animation-delay:${.9+i*.12}s">${face(fk(f[0],f[1]),f[2])}<b>${f[3]}</b></button>`).join('');
   $('banyan').onclick=e=>{const b=e.target.closest('.hf');if(!b)return;const n=[...document.querySelectorAll('.hf')].indexOf(b),l=b.querySelector('b');document.querySelectorAll('.hf').forEach((x,k)=>{x.classList.toggle('on',x===b);x.querySelector('b').textContent=x===b?F[k][0]:F[k][3]})};
   $('h1').innerHTML='<span class="art" style="display:contents">'+face(fk('अमित','m'),0)+'</span>';$('h2').innerHTML=face(fk('लता','f'),1)+face(fk('अरुण','m'),1)+face(fk('कुसुम','f'),2);$('h3').innerHTML=face(fk('स्नेहा','f'),0)+'<span>मामे बहीण</span>'+face(fk('केदार','m'),0);
-  if(!FIREBASE_URL){$('h2t').textContent='परिवाराला विचारून भरा';$('h2p').textContent='आजी, आजोबा, आत्या आणि मामांना विचारा आणि त्यांच्या घरातील नावे जोडा.'}}
+  if(!SHEET_URL){$('h2t').textContent='परिवाराला विचारून भरा';$('h2p').textContent='आजी, आजोबा, आत्या आणि मामांना विचारा आणि त्यांच्या घरातील नावे जोडा.'}}
 route();

@@ -61,5 +61,7 @@ function way(a,b){
   while(q.length&&!from[b]){const i=q.shift(),p=P[i];for(const n of [p.f,p.m,...kids(i).map(k=>k.id),p.s])if(n&&!from[n]){from[n]=i;q.push(n)}}
   const w=[b];while(w[0]!==a){if(!from[w[0]])return [];w.unshift(from[w[0]])}return w;
 }
-/* आदरार्थी: 'अमित यांचे वडील', 'अमित यांच्या आई' */
-const of=(p,g)=>p.n+(g==='f'?' यांच्या ':' यांचे ');
+/* 'अमित यांचे वडील', 'अमित यांच्या आई', 'अमित यांची मुलगी', 'अमित यांचा मुलगा' */
+const YM=/(मुलगा|नातू|पणतू|पुतण्या|भाचा)$/,YF=/(मुलगी|नात|पणती|पुतणी|भाची|बहीण|नणंद|मेहुणी|सून)$/;
+const yan=(g,w)=>YM.test(w)?'यांचा':YF.test(w)?'यांची':g==='f'?'यांच्या':'यांचे';
+const of=(p,g,w)=>p.n+' '+yan(g,w)+' '+w;
