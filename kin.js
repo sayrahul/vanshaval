@@ -60,7 +60,7 @@ const rel=(a,b)=>rels(a,b)[0]?.t||'';
 function relAt(a,b,via){if(via&&a!==b&&P[a]?.s!==b&&P[a]&&via!==a){const t=blood(a,via);if(t){const z=wed(t);if(z!=='सोयरे')return z}}return rel(a,b)}
 let PH={};
 /* वंशावळशास्त्राची जुनी पद्धत: पुरुष चौकोन, स्त्री गोल. रंग आडनावानुसार, म्हणजे एका घराण्याचा एकच रंग. */
-const mono=n=>{const s=String(n).trim();return /^[\u0900-\u097f]/.test(s)?s.match(/^.(?:\u094d.|[\u0900-\u0903\u093a-\u094c\u0962\u0963])*/)[0]:s.charAt(0).toUpperCase()};
+const mono=n=>{const s=String(n).trim();if(s[0]==='(')return '?';return /^[\u0900-\u097f]/.test(s)?s.match(/^.(?:\u094d.|[\u0900-\u0903\u093a-\u094c\u0962\u0963])*/)[0]:s.charAt(0).toUpperCase()};
 const hue=p=>{let h=0;for(const c of p.sn||'')h=(h*31+c.charCodeAt(0))%6;return h};
 function face(p){const h=hue(p),c=`a ${p.g} h${h}${p.late?' late':''}`;
   return p.ph&&PH[p.ph]?`<span class="${c}"><img src="${PH[p.ph]}" alt=""></span>`:`<span class="${c}" aria-hidden="true">${esc(mono(p.n))}</span>`}
