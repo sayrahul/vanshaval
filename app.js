@@ -5,7 +5,7 @@ const js=(t,d)=>{try{return JSON.parse(t)||d}catch(e){return d}};
 const nid=k=>k+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const secret=()=>[...crypto.getRandomValues(new Uint8Array(22))].map(b=>'abcdefghijkmnpqrstuvwxyz23456789'[b&31]).join('');
 const clone=o=>JSON.parse(JSON.stringify(o));
-let RO=false,META={},ME='',SEL='',ROOT='',Z=1,pos={},open={},view='tree',FAM=null,store=null,loaded=false,dirty=false,cur=null,A='',B='',shown=new Set;
+let RO=false,META={},ME='',SEL='',view='tree',FAM=null,store=null,loaded=false,dirty=false,cur=null,A='',B='';
 
 /* ---------- माहिती साठवणे ---------- */
 const put=(o,path,v,merge)=>{const k=path.split('/').filter(Boolean);if(!k.length)return v||{};const r={...o};let x=r;k.slice(0,-1).forEach(i=>x=x[i]={...(x[i]||{})});const l=k[k.length-1];if(v===null)delete x[l];else x[l]=merge?{...(x[l]||{}),...v}:v;return r};
@@ -41,118 +41,56 @@ async function createFam(name,people,me,photos={}){
 }
 
 /* ---------- वंशावळ ---------- */
-const W=100,GP=22,H=186,CARD=114;
 function roots(){const c=i=>{const s=new Set,q=[i];while(q.length){const x=q.pop();if(!s.has(x)){s.add(x);kids(x).forEach(k=>q.push(k.id))}}return s.size};
   return Object.values(P).filter(p=>!p.f&&!p.m&&!(p.s&&(P[p.s].f||P[p.s].m||(P[p.s].g==='m'&&p.g==='f')||(P[p.s].g===p.g&&P[p.s].id<p.id)))).map(p=>[p,c(p.id)]).sort((a,b)=>b[1]-a[1]).map(x=>x[0])}
-/* सगळा परिवार एकाच वंशावळीत. प्रत्येक व्यक्ती एकदाच दिसते. जोडपे म्हणजे एक घर; माहेर आणि सासर दोन्हीकडच्या रेषा त्याच घराला येतात. */
-const top0=i=>{const s=new Set;while(P[i]&&!s.has(i)){s.add(i);const n=P[i].f||P[i].m;if(!P[n])break;i=n}return i};
-function units(){const U={},L=[];for(const p of Object.values(P)){if(U[p.id])continue;const s=P[p.s]&&!U[p.s]?P[p.s]:null,m=s?(p.g==='f'&&s.g==='m'?[s.id,p.id]:[p.id,s.id]):[p.id],u={i:m[0],m,e:[],q:[],w:m.length*W};m.forEach(x=>U[x]=u);L.push(u)}
-  for(const u of L)for(const k of new Set(u.m.flatMap(x=>kids(x).map(y=>y.id)))){const c=P[k];if(U[(P[c.f]||P[c.m]).id]!==u||U[k]===u)continue;const e={a:u,b:U[k],c:k};u.e.push(e);U[k].q.push(e)}
-  return {U,L}}
-const group=(u,cut)=>{const s=new Set([u]),q=[u];while(q.length){const x=q.pop();for(const y of [...x.e.filter(()=>x!==cut).map(e=>e.b),...x.q.map(e=>e.a).filter(a=>a!==cut||x===cut)])if(!s.has(y)){s.add(y);q.push(y)}}return s};
-function place(set,first){
-  const L=[...set],g=new Map,up=u=>u.q.filter(e=>set.has(e.a)),dn=u=>u.e.filter(e=>set.has(e.b)),off=(u,c)=>(u.m.indexOf(c)-(u.m.length-1)/2)*W;
-  /* पिढी */
-  g.set(first,0);const q=[first];while(q.length){const u=q.shift();for(const e of dn(u))if(!g.has(e.b)){g.set(e.b,g.get(u)+1);q.push(e.b)}for(const e of up(u))if(!g.has(e.a)){g.set(e.a,g.get(u)-1);q.push(e.a)}}
-  for(let n=0,ch=true;ch&&n<L.length;n++){ch=false;for(const u of L)for(const e of dn(u))if(g.get(e.b)<=g.get(u)){g.set(e.b,g.get(u)+1);ch=true}}
-  for(const u of L)if(!up(u).length&&dn(u).length)g.set(u,Math.min(...dn(u).map(e=>g.get(e.b)))-1);
-  const lo=Math.min(...g.values()),R=[];for(const u of L)u.g=g.get(u)-lo;
-  /* डावीकडून उजवीकडे क्रम */
-  const seen=new Set,down=u=>{if(seen.has(u))return;seen.add(u);(R[u.g]??=[]).push(u);for(const e of dn(u)){down(e.b);for(const f of up(e.b))climb(f.a)}},climb=u=>{if(seen.has(u))return;for(const e of up(u))if(!seen.has(e.a))climb(e.a);down(u)};
-  climb(first);L.forEach(climb);for(let i=0;i<R.length;i++)R[i]??=[];
-  const ix=new Map,num=()=>R.forEach(r=>r.forEach((u,i)=>ix.set(u,i)));num();
-  const pair=(u,v)=>{let n=0;for(const [f,k] of [[up,'a'],[dn,'b']])for(const x of f(u))for(const y of f(v)){const d=ix.get(x[k])-ix.get(y[k]);if(x[k].g===y[k].g)n+=d>0?1:0}
-    for(const x of up(u))for(const y of up(v))if(x.a===y.a&&x.a.e.indexOf(x)>x.a.e.indexOf(y))n+=.6;return n};
-  for(let n=0,ch=true;ch&&n<12;n++){ch=false;for(const r of R)for(let i=0;i+1<r.length;i++)if(pair(r[i+1],r[i])<pair(r[i],r[i+1])-.01){[r[i],r[i+1]]=[r[i+1],r[i]];ix.set(r[i],i);ix.set(r[i+1],i+1);ch=true}}
-  /* जागा: प्रत्येक घर आई-वडील आणि मुलांच्या शक्य तितके मध्यावर, पण एकमेकांवर न चढता */
-  for(const r of R){let x=0;for(const u of r){u.x=x+u.w/2;x+=u.w+GP}}
-  const mean=l=>l.reduce((a,b)=>a+b,0)/l.length;
-  const row=r=>{const B=[];let c=0;r.forEach((u,i)=>{if(i)c+=(r[i-1].w+u.w)/2+GP;u.k=c;const t=[],p=up(u),d=dn(u);if(p.length)t.push(...p.map(e=>e.a.x-off(u,e.c)));if(d.length)t.push(mean(d.map(e=>e.b.x+off(e.b,e.c))));
-      let b={s:(t.length?mean(t):u.x)-c,w:1,l:[u]};if(!t.length)b.w=.05,b.s*=.05;while(B.length&&B.at(-1).s/B.at(-1).w>b.s/b.w){const o=B.pop();b={s:o.s+b.s,w:o.w+b.w,l:o.l.concat(b.l)}}B.push(b)});
-    for(const b of B)for(const u of b.l)u.x=b.s/b.w+u.k};
-  const settle=n=>{while(n--){R.forEach(row);[...R].reverse().forEach(row)}};settle(24);
-  for(const u of L)if(u.m.length===2){const x=u.m.map(m=>up(u).find(e=>e.c===m)?.a.x);if(x[0]!==undefined&&x[1]!==undefined&&x[1]<x[0])u.m.reverse()}
-  settle(24);const x0=Math.min(...L.map(u=>u.x-u.w/2));for(const u of L)u.x-=x0;
-  /* दोन पिढ्यांमधल्या आडव्या रेषा वेगवेगळ्या उंचीवर, म्हणजे एकमेकींत मिसळत नाहीत */
-  let y=0;R.forEach(r=>{for(const u of r)u.y=y;const G=r.filter(u=>dn(u).length).map(u=>{const x=[u.x,...dn(u).map(e=>e.b.x+off(e.b,e.c))];return {u,a:Math.min(...x),b:Math.max(...x)}}).sort((p,q)=>p.a-q.a),lane=[];
-    for(const t of G){let k=lane.findIndex(e=>e<t.a-14);if(k<0)k=lane.length;lane[k]=t.b;t.u.lane=y+CARD+26+k*13}y+=CARD+26+Math.max(1,lane.length)*13+20});
-  return {w:Math.max(...L.map(u=>u.x+u.w/2)),h:y,L,dn,off}}
-let memo={};
-function layout(){
-  const key=JSON.stringify([ME,open,Object.values(P).map(p=>[p.id,p.f,p.m,p.s,p.o,p.at])]);if(memo.key===key){pos=memo.pos;return {...memo.S}}
-  pos={};const {U,L}=units(),N=[],T=[],C=[],left=new Set(L),main=P[ME]?U[ME]:U[roots()[0]?.id]||L[0];ROOT=top0(P[ME]?ME:main.i);
-  const parts=[];for(const u of [main,...L]){if(!left.has(u))continue;let s=group(u);s.forEach(x=>left.delete(x));for(const x of [...s])if(open[x.i]===0&&s.has(x)){const k=group(x,x);s=new Set([...s].filter(y=>k.has(y)))}parts.push([s,u])}
-  const [m0,...rest]=parts;let x=0,h=0;
-  for(const [s,u] of [m0,...rest.sort((a,b)=>b[0].size-a[0].size)]){let f=s.has(U[ROOT])?U[ROOT]:s.has(u)?u:[...s][0];f=U[top0(f.i)]&&s.has(U[top0(f.i)])?U[top0(f.i)]:f;const o=place(s,f);if(x)C.push({x,w:Math.max(o.w,200)});
-    for(const u of o.L){u.m.forEach((i,k)=>{const n={id:i,x:x+u.x+o.off(u,i),y:u.y,via:''};N.push(n);pos[i]=n});const d=o.dn(u),all=u.e.length,fold=open[u.i]===0,can=fold?all-d.length:all&&u.e.some(e=>!group(u,u).has(e.b))?all:0;
-      T.push({i:u.i,m:u.m,x:x+u.x,y:u.y,w:u.w,n:can,op:!fold,lane:u.lane,c:d.map(e=>({i:e.c,u:P[e.c].u,x:x+e.b.x+o.off(e.b,e.c),y:e.b.y}))})}
-    x+=Math.max(o.w,200)+110;h=Math.max(h,o.h)}
-  const S={N,T,C,w:x-110,h:h+20};memo={key,pos,S};return {...S}}
-let S={w:1,h:1};
-const UP=54;
-/* जवळचे: एका व्यक्तीभोवतीचे कुटुंब. फोनच्या रुंदीत पूर्ण मावते, बाजूला सरकवावे लागत नाही. */
-let near=(ls('mode')||(matchMedia('(max-width:899px)').matches?'near':'full'))==='near',FOC='';
-const node=(i,x='')=>{const p=P[i],k=rels(ME,i).length;return `<button type="button" class="p ${i===ME?'me':''} ${x}" data-i="${esc(i)}">${face(p)}${k>1?`<u aria-label="${k} नाती">${k}</u>`:''}<b>${p.late?'कै. ':''}${esc(p.n)}</b><i>${esc(rel(ME,i)||p.sn||'')}</i></button>`};
-function drawNear(){
-  if(!P[FOC])FOC=P[ME]?ME:roots()[0].id;const p=P[FOC],slot=(i,n,of)=>P[i]?node(i):RO||!P[of]?'<span></span>':`<button type="button" class="p add" data-n="${n}" data-of="${esc(of)}"><span class="a ${n==='mom'||n==='dau'?'f':'m'}">+</span><b>${RT[n]}</b></button>`;
-  const f=P[p.f],m=P[p.m],gp=(f&&(f.f||f.m))||(m&&(m.f||m.m)),up2=f||m,ks=[...new Set([...kids(FOC),...(p.s?kids(p.s):[])])],sb=sibs(p),rs=rels(ME,FOC);
-  const pair=(q,c)=>q?`<div class="gp ${P[q.f]&&P[q.m]||!RO&&(P[q.f]||P[q.m])?'both':''} ${P[q.f]||P[q.m]?'any':''}">${slot(q.f,'dad',q.id)}${slot(q.m,'mom',q.id)}</div>`:'<div class="gp"></div>';
-  $('near').innerHTML=`${gp?`<div class="g2">${pair(f)}${pair(m)}</div>`:''}
-  ${up2||!RO?`<div class="g1 ${f&&m||!RO&&up2?'both':''} ${up2?'any':''}">${slot(p.f,'dad',FOC)}${slot(p.m,'mom',FOC)}</div>`:''}
-  <div class="foc"><button type="button" class="me2" data-info="1">${face(p)}<b>${esc(full(p))}</b><i>${esc(FOC===ME?'मी':rs.map(x=>x.t).join(', '))}</i></button>${P[p.s]?node(p.s,'sp'):RO?'':`<button type="button" class="p add sp" data-n="sp" data-of="${esc(FOC)}"><span class="a ${p.g==='m'?'f':'m'}">+</span><b>${p.g==='m'?'पत्नी':'पती'}</b></button>`}</div>
-  <div class="two fa"><button type="button" data-info="1">पूर्ण माहिती</button>${RO?'':'<button type="button" class="go" data-plus="1">नातेवाईक जोडा</button>'}</div>
-  ${ks.length||!RO?`<h3>मुले</h3><div class="row4">${ks.map(k=>node(k.id)).join('')}${RO?'':slot('','son',FOC)+slot('','dau',FOC)}</div>`:''}
-  ${sb.length?`<h3>भावंडे</h3><div class="row4">${sb.map(k=>node(k.id)).join('')}</div>`:''}`}
-$('near').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.info)return person(FOC);if(b.dataset.plus)return add(FOC);if(b.dataset.n)return form({k:'n',i:b.dataset.of,n:b.dataset.n});focusOn(b.dataset.i)};
-function focusOn(i){trail.push(FOC);FOC=SEL=i;drawTree();$('near').scrollTop=0;$('near').classList.remove('in');void $('near').offsetWidth;$('near').classList.add('in')}
-let trail=[];
-$('mode').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.m;
-  if(k==='back'){FOC=trail.pop()||ME;drawTree();$('near').scrollTop=0;return}
-  if((k==='near')===near)return;near=k==='near';ls('mode',k);if(near){FOC=P[SEL]?SEL:ME;trail=[];drawTree()}else{shown=new Set;goTo(FOC||ME||ROOT)}};
+/* एका वेळी एक शाखा: वरून खाली पूर्वज, मध्ये निवडलेली व्यक्ती, खाली तिची मुले. जोडीदाराचे माहेर किंवा घर एका बटणावर. */
+let FOC='',trail=[];
+const wide=matchMedia('(min-width:900px)');wide.addEventListener('change',()=>FAM&&loaded&&view==='tree'&&drawTree());
+const base=i=>{const p=P[i],q=P[p.s];return !p.f&&!p.m&&q&&(q.f||q.m||q.g==='m'&&p.g==='f')?q.id:i};
+const chain=i=>{const l=[i];for(let p=P[i];(p=P[p.f]||P[p.m])&&!l.includes(p.id);)l.unshift(p.id);return l};
+const brood=i=>[...new Set([...kids(i),...(P[P[i].s]?kids(P[i].s):[])])].sort(by);
+const row0=p=>[p,...sibs(p)].sort(by);
+const cnt=n=>n===1?'1 मूल':n+' मुले';
+const yanche=(p,w)=>`${esc(p.n)} यांचे ${w}`;
+const mate=p=>P[p.s]?(P[p.s].g==='m'?'पती ':'पत्नी ')+(P[p.s].late?'कै. ':'')+P[p.s].n:'';
+const kin=i=>i===ME?'मी':P[ME]?rels(ME,i).slice(0,2).map(x=>x.t).join(', '):'';
+const nm=p=>(p.late?'कै. ':'')+esc(p.n);
+const homeOf=p=>{const t=P[chain(p.id)[0]].sn||p.sn;return (t?t+' ':'')+'परिवार'};
 function drawTree(){
-  $('near').hidden=!near;$('wrap').hidden=near;$('dock').classList.toggle('n',near);
-  $('mode').innerHTML=`<button type="button" data-m="near" aria-pressed="${near}">जवळचे</button><button type="button" data-m="full" aria-pressed="${!near}">पूर्ण वंशावळ</button>`+(near&&trail.length?`<button type="button" class="bk" data-m="back"><svg viewBox="0 0 24 24"><path d="M10 6l-5 5 5 5M5 11h9q5 0 5 5v2"/></svg>आधीचे</button>`:'');
-  if(near){$('hint').hidden=$('cap').hidden=true;if(Object.keys(P).length)drawNear();return}
-  if(!Object.keys(P).length)return;
-    S=layout();S.h+=UP;let l='',hl='';const now=new Set,on=new Set(P[ME]&&P[SEL]&&SEL!==ME?rels(ME,SEL).flatMap(x=>x.w):[]);
-  const elbow=(x,y,X,Y,m)=>{const d=Math.sign(X-x),q=Math.min(10,Math.abs(X-x)/2);return q<4?`M${X} ${y}V${Y}`:`M${x} ${y}V${m-q}Q${x} ${m} ${x+d*q} ${m}H${X-d*q}Q${X} ${m} ${X} ${m+q}V${Y}`};
-  for(const t of S.T)for(const c of t.c){const d=`<path style="--l:var(--l${hue(P[t.m.find(i=>P[i].g==='m')||t.i])})" d="${elbow(t.x,t.y+CARD,c.x,c.y,t.lane)}" ${c.u?'stroke-dasharray="2 7"':''} `;if(on.has(c.i)&&t.m.some(i=>on.has(i)))hl+=d+'class="on"/>';else l+=d+'/>'}
-  const nw=k=>{now.add(k);return shown.has(k)?'':'pop'};
-  if(!pos[ROOT])ROOT=S.N[0].id;$('tree').innerHTML=`<svg width="${S.w}" height="${S.h}" style="top:${UP}px" aria-hidden="true">${l}${hl}</svg><button type="button" class="up" ${RO?'hidden':''} data-up="1" style="left:${pos[ROOT]?.x-64}px;top:${pos[ROOT]?.y+2}px">+ आई-वडील</button>`+
-    S.C.map(c=>`<p class="apart" style="left:${c.x}px;width:${c.w}px">यांचे नाते अजून जोडलेले नाही</p>`).join('')+
-    S.T.map(t=>`<div class="bg ${t.w>W?'two':''} ${nw('b'+t.i)}" style="left:${t.x-t.w/2-4}px;top:${t.y+UP}px;width:${t.w+8}px"></div>`).join('')+
-    S.N.map(n=>{const p=P[n.id],k=rels(ME,p.id).length;return `<button type="button" class="p ${nw(p.id)} ${p.id===ME?'me':p.id===SEL?'sel':on.has(p.id)?'via':''}" data-i="${esc(p.id)}" style="left:${n.x-W/2}px;top:${n.y+UP}px">${face(p)}${k>1?`<u aria-label="${k} नाती">${k}</u>`:''}<b>${p.late?'कै. ':''}${esc(p.n)}</b><i>${esc(rel(ME,p.id)||p.sn||'')}</i></button>`}).join('')+
-    S.T.filter(t=>t.n).map(t=>`<button type="button" class="t" data-t="${esc(t.i)}" aria-expanded="${!!t.op}" aria-label="${esc(P[t.i].n)} यांची ${t.n} मुले ${t.op?'लपवा':'दाखवा'}" style="left:${t.x-20}px;top:${t.y+UP+CARD-13}px">${t.op?'−':'+'+t.n}</button>`).join('');
-  shown=now;zoom(Z);hint();cap();
+  const o=$('near'),all=Object.keys(P).length;if(!all){o.innerHTML='';return}
+  if(!P[FOC])FOC=P[ME]?ME:roots()[0].id;
+  const b=base(FOC),p=P[b],l=chain(b),s=P[p.s],ks=brood(b),top=P[l[0]],far=s&&(s.f||s.m);
+  $('mode').innerHTML=(trail.length?`<button type="button" class="bk" data-m="back"><svg viewBox="0 0 24 24"><path d="M10 6l-5 5 5 5M5 11h9q5 0 5 5v2"/></svg>आधीचे</button>`:'')+(wide.matches?`<b>${esc(full(p))}</b><button type="button" data-m="info">पूर्ण माहिती</button>${RO?'':'<button type="button" data-m="plus">नातेवाईक जोडा</button>'}`:'')+(P[ME]?FOC!==ME?'<button type="button" class="mine" data-m="me">माझी जागा</button>':'':'<button type="button" class="mine" data-m="who">तुम्ही कोण ते निवडा</button>');
+  $('mode').hidden=!$('mode').innerHTML;
+  const upB=RO||top.f||top.m?'':`<button type="button" class="upb" data-n="dad" data-of="${esc(l[0])}">+ ${yanche(top,'वडील')}</button>`;
+  o.classList.toggle('wd',wide.matches);(wide.matches?drawWide:drawNarrow)(o,{b,p,l,s,ks,far,upB});hint();
 }
-/* निवडलेल्या व्यक्तीचे नाते खाली पट्टीत; वंशावळीत तो मार्ग रंगीत दिसतो */
-function cap(){const p=P[SEL],c=$('cap');if(!p||!P[ME]||SEL===ME||document.body.classList.contains('pane')){c.hidden=true;return}
-  c.hidden=false;c.innerHTML=`<button type="button" data-c="1">${face(p)}<span><b>${esc(full(p))}</b><small>तुमचे ${esc(rels(ME,SEL).map(x=>x.t).join(', '))}</small></span></button><button type="button" class="ic" data-c="0" aria-label="निवड काढा"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`}
-$('cap').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.c==='1')person(SEL);else{SEL='';drawTree()}};
+const badge=i=>{const k=rels(ME,i).length;return P[ME]&&k>1?`<u aria-label="${k} नाती">${k}</u>`:''};
+function drawNarrow(o,{b,p,l,s,ks,far,upB}){
+  o.innerHTML=upB+l.map((i,k)=>{const q=P[i],last=i===b,n=k?sibs(q).length:0,sub=[kin(i),mate(q)].filter(Boolean).join(', ');
+    return `<div class="st ${k||upB?'ln':''}"><button type="button" class="c ${last?'on':''} ${i===ME?'me':''}" ${last?'data-info':'data-i'}="${esc(i)}" ${last?'aria-current="true"':''}>${face(q)}<span><b>${nm(q)}</b><small>${esc(sub||q.sn||'')}</small></span>${badge(i)}</button>${n?`<button type="button" class="sb" data-i="${esc(l[k-1])}" aria-label="${yanche(q,'इतर '+n+' भावंडे')}"><b>+ ${n}</b>भावंडे</button>`:''}</div>`}).join('')+
+  `<section class="kd"><h2>${ks.length?esc(p.n)+(ks.length===1?' यांचे ':' यांची ')+cnt(ks.length):esc(p.n)+' यांचा परिवार'}</h2>${ks.length?`<div class="kg">${ks.map(q=>{const n=brood(q.id).length;return `<button type="button" class="k ${q.id===ME?'me':''} ${q.u?'un':''}" data-i="${esc(q.id)}">${face(q)}<b>${nm(q)}</b><small>${esc(kin(q.id))}</small>${n?`<em>${cnt(n)}</em>`:''}${badge(q.id)}</button>`}).join('')}</div>`:''}
+  ${s?`<button type="button" class="mt ${far?'far':''}" ${far?'data-i':'data-info'}="${esc(s.id)}">${face(s)}<span><b>${esc(s.g==='m'?'पती ':'पत्नी ')+nm(s)}</b><small>${far?(s.g==='m'?'यांचे घर: ':'यांचे माहेर: ')+esc(homeOf(s)):'माहिती पहा'}</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>`:''}
+  <div class="two"><button type="button" data-info="${esc(FOC)}">पूर्ण माहिती</button>${RO?'':`<button type="button" class="go" data-plus="${esc(b)}">नातेवाईक जोडा</button>`}</div></section>`}
+function drawWide(o,{b,p,l,s,ks,far,upB}){
+  const W=164,G=14,H=78,V=122,rows=l.map((i,k)=>k?row0(P[i]).map(q=>q.id):[i]),end=ks.map(q=>q.id);if(far)end.push('*');if(end.length)rows.push(end);
+  const len=r=>r.length*(W+G)-G,w=Math.max(o.clientWidth-40,...rows.map(len)),y0=upB?62:16;let px=w/2,n='',a='',c='',du='';
+  rows.forEach((r,k)=>{const rw=len(r),x0=Math.min(Math.max(px-rw/2,0),w-rw),y=y0+k*V,cx=i=>x0+i*(W+G)+W/2,on=r.indexOf(l[k]);
+    if(k){const kd=r.filter(i=>i!=='*'),e=[px,...kd.map((_,i)=>cx(i))];if(kd.length)a+=`M${px} ${y-V+H}V${y-22}M${Math.min(...e)} ${y-22}H${Math.max(...e)}`+kd.map((i,m)=>P[i].u?'':`M${cx(m)} ${y-22}V${y}`).join('');kd.forEach((i,m)=>{if(P[i].u)du+=`M${cx(m)} ${y-22}V${y}`});c+=on<0?'':`M${px} ${y-V+H}V${y-22}H${cx(on)}V${y}`}
+    r.forEach((i,m)=>{const st=`style="left:${x0+m*(W+G)}px;top:${y}px"`;if(i==='*'){n+=`<button type="button" class="c far" data-i="${esc(s.id)}" ${st}>${face(s)}<span><b>${nm(s)}</b><small>${s.g==='m'?'पती':'पत्नी'}</small><small>${s.g==='m'?'घर: ':'माहेर: '}${esc(P[chain(s.id)[0]].sn||s.sn||'')}</small></span></button>`;return}
+      const q=P[i],kn=brood(i).length;n+=`<button type="button" class="c ${i===b?'on':m===on?'via':''} ${i===ME?'me':''}" ${i===b?'data-info aria-current="true"':''} data-i="${esc(i)}" ${st}>${face(q)}<span><b>${nm(q)}</b><small>${esc(kin(i).split(', ')[0]||mate(q)||q.sn||'')}</small>${m!==on&&kn?`<em>+ ${cnt(kn)}</em>`:kin(i)&&mate(q)?`<small>${esc(mate(q))}</small>`:''}</span>${badge(i)}</button>`});
+    if(on>=0)px=cx(on)});
+  const h=y0+rows.length*V;o.innerHTML=`<div class="cv" style="width:${w}px;height:${h}px">${upB}<svg width="${w}" height="${h}" aria-hidden="true"><path d="${a}"/><path stroke-dasharray="3 5" d="${du}"/><path class="on" d="${c}"/></svg>${n}</div>`;
+  const f=o.querySelector('.on.c');if(f)o.scrollLeft=f.offsetLeft+W/2-o.clientWidth/2}
+$('near').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if('info' in d)person(d.info||d.i);else if(d.plus)add(d.plus);else if(d.n)form({k:'n',i:d.of,n:d.n});else if(d.i)goTo(d.i)};
+$('mode').onclick=e=>{const k=e.target.closest('button')?.dataset.m;if(!k)return;
+  if(k==='back'){let i;while((i=trail.pop())&&!P[i]);FOC=SEL=i||ME;move()}else if(k==='me')goTo(ME);else if(k==='who')who();else if(k==='info')person(FOC);else add(base(FOC))};
+function move(){const o=$('near');drawTree();o.classList.remove('in');void o.offsetWidth;o.classList.add('in');const f=o.querySelector('.on');if(f)o.scrollTop=Math.max(0,f.getBoundingClientRect().bottom+o.scrollTop-o.getBoundingClientRect().top-o.clientHeight*.55)}
+function goTo(i){if(!P[i])return;if(P[FOC]&&FOC!==i)trail.push(FOC);FOC=SEL=i;show('tree');move()}
 function hint(){const m=P[ME],n=Object.keys(P).length,h=$('hint');if(RO||!m||n>7||FAM?.kind==='demo'){h.hidden=true;return}
   const o=[['dad','वडील',!m.f],['mom','आई',!m.m],['bro','भाऊ',m.f||m.m],['sis','बहीण',m.f||m.m],['sp',m.g==='m'?'पत्नी':'पती',!m.s],['son','मुलगा',m.s],['dau','मुलगी',m.s]].filter(x=>x[2]).slice(0,4);
   h.hidden=false;h.innerHTML=`<b>आता तुमच्या जवळचे कोण जोडायचे?</b><div>${o.map(([k,t])=>`<button type="button" data-n="${k}">+ ${t}</button>`).join('')}</div>`}
 $('hint').onclick=e=>{const b=e.target.closest('button');if(b)form({k:'n',i:ME,n:b.dataset.n})};
-function zoom(z,fx,fy){const w=$('wrap'),o=Z,s=$('size');fx??=w.clientWidth/2;fy??=w.clientHeight/2;
-  const x=(w.scrollLeft+fx-s.offsetLeft-20)/o,y=(w.scrollTop+fy-20)/o;Z=Math.min(1.8,Math.max(.05,z));
-  s.style.width=S.w*Z+40+'px';s.style.height=S.h*Z+130+'px';$('tree').style.transform=`translate(20px,20px) scale(${Z})`;
-  if(o!==Z){w.scrollLeft=x*Z+20+s.offsetLeft-fx;w.scrollTop=y*Z+20-fy}}
-function centre(i){const w=$('wrap'),c=pos[i];if(!c)return;w.scrollLeft=(c.x+(P[i].s?W/2*(pos[P[i].s]?.x>c.x?1:-1):0))*Z+20+$('size').offsetLeft-w.clientWidth/2;w.scrollTop=(c.y+UP+60)*Z+20-w.clientHeight/2}
-function goTo(i){if(!P[i])return;if(near){if(FOC&&FOC!==i)trail.push(FOC);FOC=SEL=i;show('tree');drawTree();$('near').scrollTop=0;return}
-  if(!pos[i])open={};SEL=i;if(Z<.6)Z=1;show('tree');drawTree();centre(i)}
-$('tree').addEventListener('click',e=>{const t=e.target.closest('.t'),p=e.target.closest('.p');
-  if(e.target.closest('.up')){const r=P[ROOT];form({k:'n',i:ROOT,n:!r.f?'dad':'mom'})}
-  else if(t){const i=t.dataset.t,w=$('wrap'),a=pos[i],x=a.x*Z-w.scrollLeft,y=a.y*Z-w.scrollTop;open[i]=open[i]===0?1:0;drawTree();w.scrollLeft=pos[i].x*Z-x;w.scrollTop=pos[i].y*Z-y;$('tree').querySelector(`[data-t="${CSS.escape(i)}"]`)?.focus({preventScroll:true})}
-  else if(p){SEL=p.dataset.i;person(SEL)}});
-$('zoom').onclick=e=>{const z=e.target.closest('button')?.dataset.z,w=$('wrap');if(!z)return;
-  if(z==='fit'){open={};drawTree();const all=Math.min((w.clientWidth-40)/S.w,(w.clientHeight-130)/S.h,1);zoom(Math.max(all,w.clientWidth<700?.24:.2));if(all<Z)centre(P[ME]?ME:ROOT);else w.scrollLeft=w.scrollTop=0}
-  else if(z==='me')P[ME]?goTo(ME):who();else zoom(Z*z)};
-{const w=$('wrap');let d=0;const m=t=>[Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY),(t[0].clientX+t[1].clientX)/2,(t[0].clientY+t[1].clientY)/2];
-  w.addEventListener('touchstart',e=>{d=e.touches.length===2?m(e.touches)[0]:0},{passive:true});
-  w.addEventListener('touchmove',e=>{if(e.touches.length!==2||!d)return;e.preventDefault();const [n,x,y]=m(e.touches),r=w.getBoundingClientRect();zoom(Z*n/d,x-r.left,y-r.top);d=n},{passive:false});
-  w.addEventListener('wheel',e=>{if(!e.ctrlKey)return;e.preventDefault();const r=w.getBoundingClientRect();zoom(Z*Math.exp(-e.deltaY/200),e.clientX-r.left,e.clientY-r.top)},{passive:false});
-  let g=null;w.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&!e.target.closest('button'))g=[e.clientX+w.scrollLeft,e.clientY+w.scrollTop]});
-  addEventListener('pointermove',e=>{if(g){w.scrollLeft=g[0]-e.clientX;w.scrollTop=g[1]-e.clientY}});addEventListener('pointerup',()=>g=null)}
 
 /* ---------- नाते, यादी, बदल ---------- */
 function drawKin(){if(!P[A])A=P[ME]?ME:Object.keys(P)[0]||'';if(!P[B]||B===A)B=P[SEL]&&SEL!==A?SEL:(Object.values(P).filter(p=>p.id!==A).sort((x,y)=>way(A,y.id).length-way(A,x.id).length)[0]?.id||'');
@@ -203,9 +141,8 @@ $('ren').onclick=()=>{sheet(`<h2>परिवाराचे नाव</h2><form
 
 /* ---------- खिडक्या ---------- */
 const dlg=$('dlg'),bd=$('body');
-const wide=matchMedia('(min-width:900px)');
-const sheet=(h,c)=>{keepEn.clear();const side=wide.matches&&c.k==='p'&&view==='tree'&&!near,was=document.body.classList.contains('pane');if(dlg.open&&(side!==was))dlg.close();cur=c;bd.innerHTML=h;
-  document.body.classList.toggle('pane',side);if(!dlg.open){if(side)dlg.show();else{dlg.showModal();if(!history.state?.s)history.pushState({s:1},'')}dlg.focus({preventScroll:true})}dlg.scrollTop=0;if(side){drawTree();if(!was&&!near)centre(c.i)}};
+const sheet=(h,c)=>{keepEn.clear();const side=wide.matches&&c.k==='p'&&view==='tree',was=document.body.classList.contains('pane');if(dlg.open&&(side!==was))dlg.close();cur=c;bd.innerHTML=h;
+  document.body.classList.toggle('pane',side);if(!dlg.open){if(side)dlg.show();else{dlg.showModal();if(!history.state?.s)history.pushState({s:1},'')}dlg.focus({preventScroll:true})}dlg.scrollTop=0;if(side)drawTree()};
 addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('pane'))dlg.close()});
 $('x').onclick=()=>dlg.close();let own=false;addEventListener('popstate',()=>{if(own){own=false;return}if(dlg.open)dlg.close()});
 {let y0=null;dlg.addEventListener('touchstart',e=>{y0=dlg.scrollTop<=0&&!e.target.closest('input,select,textarea,canvas')?e.touches[0].clientY:null},{passive:true});
@@ -265,7 +202,7 @@ async function submit(ev){ev.preventDefault();const c=cur,v=k=>$(k)?.value.trim(
     ch.unshift({id,set:d});
   }
   const label=$('ok').textContent;$('ok').disabled=true;$('ok').textContent='जतन होत आहे…';err('');
-  if(await save(ch,t)){const i=id||c.i;dirty=false;dlg.close();draw();const v0=view;if(P[i]&&v0==='tree')goTo(near&&c.k==='n'?FOC:i)}else if($('ok')){$('ok').disabled=false;$('ok').textContent=label;err('जतन झाले नाही. पुन्हा प्रयत्न करा.')}
+  if(await save(ch,t)){const i=id||c.i;dirty=false;dlg.close();draw();const v0=view;if(P[i]&&v0==='tree')goTo(c.k==='n'&&!/^(bro|sis)$/.test(c.n)?FOC:i)}else if($('ok')){$('ok').disabled=false;$('ok').textContent=label;err('जतन झाले नाही. पुन्हा प्रयत्न करा.')}
 }
 bd.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||!cur)return;const {a,i,n}=b.dataset,c=cur;
   if(i){if(c.k==='w'){dlg.close();c.cb(i)}else person(i);return}
@@ -359,10 +296,10 @@ function draw(){build();$('fname').textContent=META.name||'';document.title=(MET
 function got(d){RAW=d.people||{};META=d.meta||{};RO=!!d.ro;$('app').classList.toggle('ro',RO);adopt();const was=loaded;loaded=true;$('wait').hidden=true;loadPhotos();build();if(FAM.kind!=='demo'&&!was)remember(FAM.c,META.name);
   if(was&&dlg.open&&cur?.k!=='p'){dirty=true;return}
   draw();if(was&&dlg.open&&cur?.k==='p')person(cur.i);
-  if(!was){if(P[ME]){goTo(ME);SEL=''}else{ME='';Z=.85;drawTree();if(!near)centre(ROOT);if(!ls('skip:'+FAM.c))who()}}}
+  if(!was){if(P[ME]){goTo(ME);SEL=''}else{ME='';drawTree();if(!ls('skip:'+FAM.c))who()}}}
 function route(){
   let h=location.hash.slice(1);store?.stop();store=null;FAM=null;loaded=false;if(dlg.open)dlg.close();
-  RAW={};P={};LOG=[];open={};shown=new Set;ROOT=SEL=A=B=FOC='';trail=[];Z=1;
+  RAW={};P={};LOG=[];SEL=A=B=FOC='';trail=[];
   PH={};asking=new Set;RO=false;gaps=false;const m=h.match(/^([A-Za-z0-9]{3,20})(?:-([a-z2-9]{6}|[a-z2-9]{10}))?$/),named=m&&h!=='demo',low=named?m[1].toLowerCase():'';let addr=h;
   if(named){const had=ls('key:'+low)||'';let key=m[2]||had;if(m[2]&&had.length>m[2].length)key=had;addr=m[1]+(key?'-'+key:'');if(m[2]&&key!==had)ls('key:'+low,key);h=(famList().find(f=>f.c.toLowerCase()===low)||{}).c||m[1]}
   const c=named||/^(demo|l-\w+|[a-z2-9]{22})$/.test(h)?h:'';$('home').hidden=!!c;$('app').hidden=!c;
