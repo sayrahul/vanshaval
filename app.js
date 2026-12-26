@@ -60,7 +60,7 @@ function drawTree(){
   const o=$('near'),all=Object.keys(P).length;if(!all){o.innerHTML='';return}
   if(!P[FOC])FOC=P[ME]?ME:roots()[0].id;
   const b=base(FOC),p=P[b],l=chain(b),s=P[p.s],ks=brood(b),top=P[l[0]],far=s&&(s.f||s.m);
-  $('mode').innerHTML=(trail.length?`<button type="button" class="bk" data-m="back"><svg viewBox="0 0 24 24"><path d="M10 6l-5 5 5 5M5 11h9q5 0 5 5v2"/></svg>आधीचे</button>`:'')+(wide.matches?`<b>${esc(full(p))}</b><button type="button" data-m="info">पूर्ण माहिती</button>${RO?'':'<button type="button" data-m="plus">नातेवाईक जोडा</button>'}`:'')+(P[ME]?FOC!==ME?'<button type="button" class="mine" data-m="me">माझी जागा</button>':'':'<button type="button" class="mine" data-m="who">तुम्ही कोण ते निवडा</button>');
+  $('mode').innerHTML=(trail.length?`<button type="button" class="bk" data-m="back"><svg viewBox="0 0 24 24"><path d="M10 6l-5 5 5 5M5 11h9q5 0 5 5v2"/></svg>आधीचे</button>`:'')+(wide.matches?`<b>${esc(full(P[FOC]))}</b><button type="button" data-m="info">पूर्ण माहिती</button>${RO?'':'<button type="button" data-m="plus">नातेवाईक जोडा</button>'}`:'')+(P[ME]?FOC!==ME?'<button type="button" class="mine" data-m="me">माझी जागा</button>':'':'<button type="button" class="mine" data-m="who">तुम्ही कोण ते निवडा</button>');
   $('mode').hidden=!$('mode').innerHTML;
   const upB=RO||top.f||top.m?'':`<button type="button" class="upb" data-n="dad" data-of="${esc(l[0])}">+ ${yanche(top,'वडील')}</button>`;
   o.classList.toggle('wd',wide.matches);(wide.matches?drawWide:drawNarrow)(o,{b,p,l,s,ks,far,upB});hint();
@@ -70,8 +70,8 @@ function drawNarrow(o,{b,p,l,s,ks,far,upB}){
   o.innerHTML=upB+l.map((i,k)=>{const q=P[i],last=i===b,n=k?sibs(q).length:0,sub=[kin(i),mate(q)].filter(Boolean).join(', ');
     return `<div class="st ${k||upB?'ln':''}"><button type="button" class="c ${last?'on':''} ${i===ME?'me':''}" ${last?'data-info':'data-i'}="${esc(i)}" ${last?'aria-current="true"':''}>${face(q)}<span><b>${nm(q)}</b><small>${esc(sub||q.sn||'')}</small></span>${badge(i)}</button>${n?`<button type="button" class="sb" data-i="${esc(l[k-1])}" aria-label="${yanche(q,'इतर '+n+' भावंडे')}"><b>+ ${n}</b>भावंडे</button>`:''}</div>`}).join('')+
   `<section class="kd"><h2>${ks.length?esc(p.n)+(ks.length===1?' यांचे ':' यांची ')+cnt(ks.length):esc(p.n)+' यांचा परिवार'}</h2>${ks.length?`<div class="kg">${ks.map(q=>{const n=brood(q.id).length;return `<button type="button" class="k ${q.id===ME?'me':''} ${q.u?'un':''}" data-i="${esc(q.id)}">${face(q)}<b>${nm(q)}</b><small>${esc(kin(q.id))}</small>${n?`<em>${cnt(n)}</em>`:''}${badge(q.id)}</button>`}).join('')}</div>`:''}
-  ${s?`<button type="button" class="mt ${far?'far':''}" ${far?'data-i':'data-info'}="${esc(s.id)}">${face(s)}<span><b>${esc(s.g==='m'?'पती ':'पत्नी ')+nm(s)}</b><small>${far?(s.g==='m'?'यांचे घर: ':'यांचे माहेर: ')+esc(homeOf(s)):'माहिती पहा'}</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>`:''}
-  <div class="two"><button type="button" data-info="${esc(FOC)}">पूर्ण माहिती</button>${RO?'':`<button type="button" class="go" data-plus="${esc(b)}">नातेवाईक जोडा</button>`}</div></section>`}
+  ${s?`<button type="button" class="mt ${far?'far':''} ${s.id===FOC?'me':''}" ${far?'data-i':'data-info'}="${esc(s.id)}">${face(s)}<span><b>${esc(s.g==='m'?'पती ':'पत्नी ')+nm(s)}</b><small>${far?(s.g==='m'?'यांचे घर: ':'यांचे माहेर: ')+esc(homeOf(s)):'माहिती पहा'}</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>`:''}
+  <div class="two"><button type="button" data-info="${esc(FOC)}">पूर्ण माहिती</button>${RO?'':`<button type="button" class="go" data-plus="${esc(FOC)}">नातेवाईक जोडा</button>`}</div></section>`}
 function drawWide(o,{b,p,l,s,ks,far,upB}){
   const W=164,G=14,H=78,V=122,rows=l.map((i,k)=>k?row0(P[i]).map(q=>q.id):[i]),end=ks.map(q=>q.id);if(far)end.push('*');if(end.length)rows.push(end);
   const len=r=>r.length*(W+G)-G,w=Math.max(o.clientWidth-40,...rows.map(len)),y0=upB?62:16;let px=w/2,n='',a='',c='',du='';
@@ -84,7 +84,7 @@ function drawWide(o,{b,p,l,s,ks,far,upB}){
   const f=o.querySelector('.on.c');if(f)o.scrollLeft=f.offsetLeft+W/2-o.clientWidth/2}
 $('near').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if('info' in d)person(d.info||d.i);else if(d.plus)add(d.plus);else if(d.n)form({k:'n',i:d.of,n:d.n});else if(d.i)goTo(d.i)};
 $('mode').onclick=e=>{const k=e.target.closest('button')?.dataset.m;if(!k)return;
-  if(k==='back'){let i;while((i=trail.pop())&&!P[i]);FOC=SEL=i||ME;move()}else if(k==='me')goTo(ME);else if(k==='who')who();else if(k==='info')person(FOC);else add(base(FOC))};
+  if(k==='back'){let i;while((i=trail.pop())&&!P[i]);FOC=SEL=i||ME;move()}else if(k==='me')goTo(ME);else if(k==='who')who();else if(k==='info')person(FOC);else add(FOC)};
 function move(){const o=$('near');drawTree();o.classList.remove('in');void o.offsetWidth;o.classList.add('in');const f=o.querySelector('.on');if(f)o.scrollTop=Math.max(0,f.getBoundingClientRect().bottom+o.scrollTop-o.getBoundingClientRect().top-o.clientHeight*.55)}
 function goTo(i){if(!P[i])return;if(P[FOC]&&FOC!==i)trail.push(FOC);FOC=SEL=i;show('tree');move()}
 function hint(){const m=P[ME],n=Object.keys(P).length,h=$('hint');if(RO||!m||n>7||FAM?.kind==='demo'){h.hidden=true;return}
