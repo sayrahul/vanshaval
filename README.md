@@ -8,7 +8,7 @@ Settings → Pages → Source: **Deploy from a branch** → Branch: **main**, fo
 
 ## सगळ्यांसाठी शेअरिंग सुरू करणे (Google Sheet)
 
-`config.js` रिकामे असेपर्यंत वंशावळ फक्त वापरणाऱ्याच्या फोनमध्ये जतन होते. सगळ्यांनी एकच झाड बदलण्यासाठी:
+`config.js` रिकामे असेपर्यंत वंशावळ फक्त वापरणाऱ्याच्या फोनमध्ये जतन होते. सगळ्यांनी एकच वंशावळ बदलण्यासाठी:
 
 1. नवीन Google Sheet बनवा. **ती कोणाशीही शेअर करू नका.**
 2. **Extensions → Apps Script** उघडा आणि `google-sheet/Code.gs` मधला पूर्ण मजकूर टाका.
@@ -26,7 +26,7 @@ Settings → Pages → Source: **Deploy from a branch** → Branch: **main**, fo
 | `index.html`, `style.css` | पान आणि रूप |
 | `kin.js` | मराठी नात्यांचे गणित आणि चेहरे |
 | `translit.js` | English अक्षरांतून मराठी, आणि दोन्ही लिपींत शोध |
-| `app.js` | झाड, फॉर्म, जतन, शेअर |
+| `app.js` | वंशावळ, फॉर्म, जतन, शेअर |
 | `config.js` | Google Sheet चा पत्ता |
 | `google-sheet/Code.gs` | Google Sheet मध्ये माहिती जतन करणारा कोड |
 
